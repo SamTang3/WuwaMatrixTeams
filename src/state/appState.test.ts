@@ -9,7 +9,7 @@ import {
 import {
   starterPreferences,
   starterRosterState,
-} from '../test/fixtures';
+} from './defaults';
 
 describe('app state helpers', () => {
   it('creates the default app state', () => {

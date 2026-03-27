@@ -63,4 +63,32 @@ describe('storage helpers', () => {
 
     expect(loadAppState(storage)).toEqual(createInitialAppState());
   });
+
+  it('falls back to the initial state for structurally invalid stored data', () => {
+    const storage = {
+      getItem: vi.fn().mockReturnValue(
+        JSON.stringify({
+          roster: {
+            ownedCharacterIds: ['camellya'],
+            builtCharacterIds: 'not-an-array',
+            favoriteCharacterIds: [],
+          },
+          preferences: {
+            preferredCharacterIds: ['camellya'],
+            preferredTeamTemplateIds: [],
+            avoidedBossIds: [],
+            notes: [],
+          },
+          overrides: {
+            camellya: {
+              signatureRank: 'two',
+            },
+          },
+        })
+      ),
+      setItem: vi.fn(),
+    };
+
+    expect(loadAppState(storage)).toEqual(createInitialAppState());
+  });
 });

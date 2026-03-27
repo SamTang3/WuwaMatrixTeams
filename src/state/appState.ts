@@ -2,7 +2,7 @@ import type { Preferences, RosterState, CharacterId } from '../types/domain';
 import {
   starterPreferences,
   starterRosterState,
-} from '../test/fixtures';
+} from './defaults';
 
 export interface CharacterConfig {
   signatureRank: number;

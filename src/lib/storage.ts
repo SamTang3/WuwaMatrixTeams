@@ -1,4 +1,9 @@
 import { createInitialAppState, type AppState } from '../state/appState';
+import type {
+  Preferences,
+  RosterState,
+  CharacterId,
+} from '../types/domain';
 
 export const STORAGE_KEY = 'wuwa-teams-app-state';
 
@@ -6,6 +11,12 @@ export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
+
+type PersistedAppState = {
+  roster: RosterState;
+  preferences: Preferences;
+  overrides: Record<CharacterId, { signatureRank: number }>;
+};
 
 function resolveStorage(storage?: StorageLike): StorageLike | null {
   if (storage) {
@@ -17,6 +28,61 @@ function resolveStorage(storage?: StorageLike): StorageLike | null {
   }
 
   return null;
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isRosterState(value: unknown): value is RosterState {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    isStringArray(value.ownedCharacterIds) &&
+    isStringArray(value.builtCharacterIds) &&
+    isStringArray(value.favoriteCharacterIds)
+  );
+}
+
+function isPreferences(value: unknown): value is Preferences {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    isStringArray(value.preferredCharacterIds) &&
+    isStringArray(value.preferredTeamTemplateIds) &&
+    isStringArray(value.avoidedBossIds) &&
+    isStringArray(value.notes)
+  );
+}
+
+function isPersistedAppState(value: unknown): value is PersistedAppState {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  if (!isRosterState(value.roster) || !isPreferences(value.preferences)) {
+    return false;
+  }
+
+  if (!isRecord(value.overrides)) {
+    return false;
+  }
+
+  return Object.values(value.overrides).every((config) => {
+    return (
+      isRecord(config) &&
+      typeof config.signatureRank === 'number' &&
+      Number.isFinite(config.signatureRank)
+    );
+  });
 }
 
 export function loadAppState(storage?: StorageLike): AppState {
@@ -33,7 +99,12 @@ export function loadAppState(storage?: StorageLike): AppState {
       return createInitialAppState();
     }
 
-    return createInitialAppState(JSON.parse(rawState) as Partial<AppState>);
+    const parsedState: unknown = JSON.parse(rawState);
+    if (!isPersistedAppState(parsedState)) {
+      return createInitialAppState();
+    }
+
+    return createInitialAppState(parsedState);
   } catch {
     return createInitialAppState();
   }
