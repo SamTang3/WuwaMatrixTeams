@@ -64,7 +64,10 @@ export default function RoundPanel({
                 .map((characterId) => charactersById.get(characterId))
                 .filter((character): character is Character => Boolean(character))
             : [];
-          const currentAnchor = charactersById.get(recommendation.characterId);
+          const currentAnchor =
+            template?.characterIds.includes(recommendation.characterId)
+              ? charactersById.get(recommendation.characterId)
+              : undefined;
           const alternateTemplates = encounter.recommendedTeamTemplateIds
             .map((templateId) => templatesById.get(templateId))
             .filter((item): item is TeamTemplate => Boolean(item))

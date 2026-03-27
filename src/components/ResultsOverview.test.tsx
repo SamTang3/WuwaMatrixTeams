@@ -29,4 +29,18 @@ describe('ResultsOverview', () => {
     expect(screen.getAllByText('墨潮平衡')).not.toHaveLength(0);
     expect(screen.getByText(/已手动改派/)).toBeInTheDocument();
   });
+
+  it('derives the anchor from the active template after a manual override', async () => {
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    await user.click(
+      screen.getAllByRole('button', { name: '赤沙裂隙 改派为 墨潮平衡' })[0]
+    );
+
+    expect(
+      screen.getAllByText('锚点共鸣者：今汐 · 已手动改派')
+    ).not.toHaveLength(0);
+  });
 });
