@@ -5,7 +5,11 @@ import CharacterGrid from './components/CharacterGrid';
 import ResultsOverview from './components/ResultsOverview';
 import StrategyPanel, { getStrategyGoalLabel } from './components/StrategyPanel';
 import { loadAppState, saveAppState } from './lib/storage';
-import { createSeasonRecommendations } from './lib/recommender/appAdapter';
+import {
+  createSeasonRecommendations,
+  mapStrategyGoalForRecommender,
+} from './lib/recommender/appAdapter';
+import { getLegalOverrideTemplateIdsForEncounter } from './lib/recommender/overrideLegality';
 import {
   toggleOwnedCharacter,
   updateCharacterConfig,
@@ -27,6 +31,7 @@ export default function App() {
   const ownedCount = appState.roster.ownedCharacterIds.length;
   const totalCount = characters.length;
   const selectedGoalLabel = getStrategyGoalLabel(appState.preferences.goal);
+  const strategyGoal = mapStrategyGoalForRecommender(appState.preferences.goal);
 
   const configByCharacterId = useMemo(
     () =>
@@ -99,10 +104,39 @@ export default function App() {
   }
 
   function handleOverride(encounterId: string, templateId: string) {
-    setManualOverrides((current) => ({
-      ...current,
-      [encounterId]: templateId,
-    }));
+    setManualOverrides((current) => {
+      const recommendationRound = recommendationRounds.find((item) =>
+        item.recommendations.some(
+          (recommendation) => recommendation.encounterId === encounterId
+        )
+      );
+
+      if (!recommendationRound) {
+        return current;
+      }
+
+      const legalOverrideTemplateIds = getLegalOverrideTemplateIdsForEncounter({
+        round: recommendationRound.round,
+        encounters: matrixSeason.encounters,
+        recommendations: recommendationRound.recommendations,
+        encounterId,
+        characters,
+        teamTemplates,
+        roster: appState.roster,
+        preferences: appState.preferences,
+        strategyGoal,
+        manualOverrides: current,
+      });
+
+      if (!legalOverrideTemplateIds.includes(templateId)) {
+        return current;
+      }
+
+      return {
+        ...current,
+        [encounterId]: templateId,
+      };
+    });
   }
 
   return (
@@ -160,6 +194,9 @@ export default function App() {
             teamTemplates={teamTemplates}
             selectedGoalLabel={selectedGoalLabel}
             allowMetaSplit={appState.preferences.allowMetaSplit}
+            roster={appState.roster}
+            preferences={appState.preferences}
+            strategyGoal={strategyGoal}
             manualOverrides={manualOverrides}
             onOverride={handleOverride}
           />

@@ -15,6 +15,10 @@ import {
   scoreCharacterCandidate,
   type CharacterProfile,
 } from './scoring';
+import {
+  commitTemplateMembers,
+  isTemplateLegalForEncounter,
+} from './templateLegality';
 
 export interface RoundRecommendation {
   encounterId: string;
@@ -88,59 +92,6 @@ function createFallbackRecommendation(
     score: 0,
     reason,
   };
-}
-
-function isTemplateRecommended(
-  template: TeamTemplate,
-  encounter: BossEncounter
-): boolean {
-  return (
-    encounter.recommendedTeamTemplateIds.length === 0 ||
-    encounter.recommendedTeamTemplateIds.includes(template.id)
-  );
-}
-
-function isTemplateOwned(
-  template: TeamTemplate,
-  ownedCharacterIds: ReadonlySet<CharacterId>
-): boolean {
-  return template.characterIds.every((characterId) =>
-    ownedCharacterIds.has(characterId)
-  );
-}
-
-function canUseTemplateMembers(
-  template: TeamTemplate,
-  characterById: ReadonlyMap<CharacterId, Character>,
-  usageByCharacterId: ReadonlyMap<CharacterId, number>,
-  strategyGoal: StrategyGoal
-): boolean {
-  return template.characterIds.every((characterId) => {
-    const character = characterById.get(characterId);
-    if (!character) {
-      return false;
-    }
-
-    const usage = usageByCharacterId.get(characterId) ?? 0;
-    return usage < allocateGlobalUsage(character, strategyGoal).maxUses;
-  });
-}
-
-function preservesTemplateIntegrity(
-  template: TeamTemplate,
-  allowMetaSplit: boolean,
-  committedTemplateByCharacterId: ReadonlyMap<CharacterId, string>
-): boolean {
-  if (allowMetaSplit) {
-    return true;
-  }
-
-  return template.characterIds.every((characterId) => {
-    const committedTemplateId = committedTemplateByCharacterId.get(characterId);
-    return (
-      committedTemplateId === undefined || committedTemplateId === template.id
-    );
-  });
 }
 
 function getCandidatePriority(
@@ -267,31 +218,17 @@ export function planRoundRecommendations(
     const candidateOptions: CandidateOption[] = [];
 
     for (const template of input.teamTemplates) {
-      if (!isTemplateRecommended(template, encounter)) {
-        continue;
-      }
-
-      if (!isTemplateOwned(template, ownedCharacterIds)) {
-        continue;
-      }
-
       if (
-        !canUseTemplateMembers(
+        !isTemplateLegalForEncounter({
           template,
+          encounter,
+          ownedCharacterIds,
           characterById,
           usageByCharacterId,
-          input.strategyGoal
-        )
-      ) {
-        continue;
-      }
-
-      if (
-        !preservesTemplateIntegrity(
-          template,
-          input.preferences.allowMetaSplit,
-          committedTemplateByCharacterId
-        )
+          committedTemplateByCharacterId,
+          preferences: input.preferences,
+          strategyGoal: input.strategyGoal,
+        })
       ) {
         continue;
       }
@@ -340,13 +277,12 @@ export function planRoundRecommendations(
     });
 
     const chosen = candidateOptions[0];
-    for (const characterId of chosen.template.characterIds) {
-      const currentUsage = usageByCharacterId.get(characterId) ?? 0;
-      usageByCharacterId.set(characterId, currentUsage + 1);
-      if (!input.preferences.allowMetaSplit) {
-        committedTemplateByCharacterId.set(characterId, chosen.template.id);
-      }
-    }
+    commitTemplateMembers({
+      template: chosen.template,
+      usageByCharacterId,
+      committedTemplateByCharacterId,
+      allowMetaSplit: input.preferences.allowMetaSplit,
+    });
 
     const reserveNote =
       chosen.reserveBias > 0 && input.strategyGoal !== 'aggressive'

@@ -1,28 +1,35 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import App from '../App';
 import { characters, matrixSeason, teamTemplates } from '../data';
 import type { RecommendationRound } from '../lib/recommender/appAdapter';
-import App from '../App';
+import { starterPreferences, starterRosterState } from '../state/defaults';
 import ResultsOverview from './ResultsOverview';
+
+afterEach(() => {
+  cleanup();
+});
 
 function renderResultsOverview(props?: {
   recommendationRounds?: RecommendationRound[];
   manualOverrides?: Record<string, string | undefined>;
+  season?: typeof matrixSeason;
 }) {
-  const season = {
-    ...matrixSeason,
-    rounds: [
-      {
-        id: 'R1',
-        name: '第一轮',
-        encounterIds: ['r1-encounter-3'],
-      },
-    ],
-    encounters: matrixSeason.encounters.filter(
-      (encounter) => encounter.id === 'r1-encounter-3'
-    ),
-  };
+  const season =
+    props?.season ??
+    {
+      ...matrixSeason,
+      rounds: [
+        {
+          id: 'R1',
+          name: '第一轮',
+          encounterIds: ['r1-encounter-3'],
+        },
+      ],
+      encounters: matrixSeason.encounters.filter(
+        (encounter) => encounter.id === 'r1-encounter-3'
+      ),
+    };
 
   const recommendationRounds: RecommendationRound[] =
     props?.recommendationRounds ?? [
@@ -48,6 +55,9 @@ function renderResultsOverview(props?: {
       teamTemplates={teamTemplates}
       selectedGoalLabel="均衡"
       allowMetaSplit={false}
+      roster={starterRosterState}
+      preferences={starterPreferences}
+      strategyGoal="balanced"
       manualOverrides={props?.manualOverrides ?? {}}
       onOverride={() => {}}
     />
@@ -55,66 +65,123 @@ function renderResultsOverview(props?: {
 }
 
 describe('ResultsOverview', () => {
-  it('renders a recommendation overview with round details and manual override actions', () => {
+  it('renders the overview headings in the app shell', () => {
     render(<App />);
 
     expect(
       screen.getByRole('heading', { name: '作战总览' })
     ).toBeInTheDocument();
-    expect(screen.getByText('第一轮')).toBeInTheDocument();
-    expect(
-      screen.getAllByRole('button', { name: /改派为 墨潮平衡/i })
-    ).not.toHaveLength(0);
+    expect(screen.getByRole('heading', { name: '第一轮' })).toBeInTheDocument();
     expect(screen.getAllByText('手动改派')).not.toHaveLength(0);
   });
 
-  it('updates the card when a manual override is applied', async () => {
-    const user = userEvent.setup();
-
+  it('does not offer illegal override buttons in the default planner state', () => {
     render(<App />);
 
-    await user.click(
-      screen.getAllByRole('button', { name: '赤沙裂隙 改派为 墨潮平衡' })[0]
-    );
-
-    expect(screen.getAllByText('墨潮平衡')).not.toHaveLength(0);
-    expect(screen.getByText(/已手动改派/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: '赤沙裂隙 改派为 墨潮平衡',
+      })
+    ).not.toBeInTheDocument();
   });
 
-  it('derives the anchor from the active template after a manual override', async () => {
-    const user = userEvent.setup();
-
-    render(<App />);
-
-    await user.click(
-      screen.getAllByRole('button', { name: '赤沙裂隙 改派为 墨潮平衡' })[0]
-    );
-
-    expect(screen.getAllByText(/锚点共鸣者：今汐/)).not.toHaveLength(0);
-  });
-
-  it('replaces stale recommendation rationale when an override is active', () => {
-    renderResultsOverview({
-      manualOverrides: {
-        'r1-encounter-3': 'ink-balance',
-      },
-    });
-
-    expect(screen.queryByText('原始旧理由')).not.toBeInTheDocument();
-    expect(screen.getAllByText('手动改派已生效')).not.toHaveLength(0);
-    expect(screen.getAllByText('改用模板：墨潮平衡')).not.toHaveLength(0);
-  });
-
-  it('updates summary coverage counts when an unassigned encounter is manually assigned', () => {
+  it('ignores illegal manual overrides when rendering card rationale', () => {
     renderResultsOverview({
       recommendationRounds: [
         {
           round: {
             id: 'R1',
             name: '第一轮',
-            encounterIds: ['r1-encounter-3'],
+            encounterIds: ['r1-encounter-1', 'r1-encounter-2', 'r1-encounter-3'],
           },
           recommendations: [
+            {
+              encounterId: 'r1-encounter-1',
+              characterId: 'camellya',
+              templateId: 'red-bloom',
+              score: 100,
+              reason: 'red bloom',
+            },
+            {
+              encounterId: 'r1-encounter-2',
+              characterId: 'jinhsi',
+              templateId: 'ink-balance',
+              score: 90,
+              reason: 'ink balance',
+            },
+            {
+              encounterId: 'r1-encounter-3',
+              characterId: 'unassigned',
+              templateId: 'unassigned',
+              score: 0,
+              reason: 'fallback',
+            },
+          ],
+        },
+      ],
+      season: {
+        ...matrixSeason,
+        rounds: [
+          {
+            id: 'R1',
+            name: '第一轮',
+            encounterIds: ['r1-encounter-1', 'r1-encounter-2', 'r1-encounter-3'],
+          },
+        ],
+        encounters: matrixSeason.encounters.filter((encounter) =>
+          ['r1-encounter-1', 'r1-encounter-2', 'r1-encounter-3'].includes(
+            encounter.id
+          )
+        ),
+      },
+      manualOverrides: {
+        'r1-encounter-3': 'ink-balance',
+      },
+    });
+
+    expect(screen.queryByText('手动改派已生效')).not.toBeInTheDocument();
+    expect(screen.getByText('fallback')).toBeInTheDocument();
+  });
+
+  it('counts only legally active templates in the coverage summary', () => {
+    renderResultsOverview({
+      season: {
+        ...matrixSeason,
+        rounds: [
+          {
+            id: 'R1',
+            name: '第一轮',
+            encounterIds: ['r1-encounter-1', 'r1-encounter-2', 'r1-encounter-3'],
+          },
+        ],
+        encounters: matrixSeason.encounters.filter((encounter) =>
+          ['r1-encounter-1', 'r1-encounter-2', 'r1-encounter-3'].includes(
+            encounter.id
+          )
+        ),
+      },
+      recommendationRounds: [
+        {
+          round: {
+            id: 'R1',
+            name: '第一轮',
+            encounterIds: ['r1-encounter-1', 'r1-encounter-2', 'r1-encounter-3'],
+          },
+          recommendations: [
+            {
+              encounterId: 'r1-encounter-1',
+              characterId: 'camellya',
+              templateId: 'red-bloom',
+              score: 100,
+              reason: 'red bloom',
+            },
+            {
+              encounterId: 'r1-encounter-2',
+              characterId: 'jinhsi',
+              templateId: 'ink-balance',
+              score: 90,
+              reason: 'ink balance',
+            },
             {
               encounterId: 'r1-encounter-3',
               characterId: 'unassigned',
@@ -130,7 +197,70 @@ describe('ResultsOverview', () => {
       },
     });
 
-    expect(screen.getAllByText('1/1')).not.toHaveLength(0);
-    expect(screen.getAllByText('全部节点均有推荐')).not.toHaveLength(0);
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.tagName === 'STRONG' && element.textContent === '1/3'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('hides override buttons when no alternate template is legal for the current round state', () => {
+    renderResultsOverview({
+      season: {
+        ...matrixSeason,
+        rounds: [
+          {
+            id: 'R1',
+            name: '第一轮',
+            encounterIds: ['r1-encounter-1', 'r1-encounter-2', 'r1-encounter-3'],
+          },
+        ],
+        encounters: matrixSeason.encounters.filter((encounter) =>
+          ['r1-encounter-1', 'r1-encounter-2', 'r1-encounter-3'].includes(
+            encounter.id
+          )
+        ),
+      },
+      recommendationRounds: [
+        {
+          round: {
+            id: 'R1',
+            name: '第一轮',
+            encounterIds: ['r1-encounter-1', 'r1-encounter-2', 'r1-encounter-3'],
+          },
+          recommendations: [
+            {
+              encounterId: 'r1-encounter-1',
+              characterId: 'camellya',
+              templateId: 'red-bloom',
+              score: 100,
+              reason: 'red bloom lock-in',
+            },
+            {
+              encounterId: 'r1-encounter-2',
+              characterId: 'jinhsi',
+              templateId: 'ink-balance',
+              score: 95,
+              reason: 'ink balance lock-in',
+            },
+            {
+              encounterId: 'r1-encounter-3',
+              characterId: 'unassigned',
+              templateId: 'unassigned',
+              score: 0,
+              reason: 'fallback',
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(
+      screen.queryByRole('button', { name: '赤沙裂隙 改派为 赤花绽阵' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '赤沙裂隙 改派为 墨潮平衡' })
+    ).not.toBeInTheDocument();
   });
 });

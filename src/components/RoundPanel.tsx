@@ -1,5 +1,6 @@
 import BossRecommendationCard from './BossRecommendationCard';
 import type { RoundRecommendation } from '../lib/recommender/roundPlanner';
+import type { ResolvedRoundTemplateAssignment } from '../lib/recommender/overrideLegality';
 import type {
   BossEncounter,
   Character,
@@ -13,17 +14,18 @@ interface RoundPanelProps {
   recommendations: RoundRecommendation[];
   charactersById: Map<string, Character>;
   templatesById: Map<string, TeamTemplate>;
-  manualOverrides: Record<string, string | undefined>;
+  activeAssignments: Map<string, ResolvedRoundTemplateAssignment>;
+  legalOverrideTemplateIdsByEncounterId: Map<string, string[]>;
   onOverride: (encounterId: string, templateId: string) => void;
 }
 
 function getCurrentTemplate(
-  recommendation: RoundRecommendation,
+  encounterId: string,
   templatesById: Map<string, TeamTemplate>,
-  manualOverrides: Record<string, string | undefined>
+  activeAssignments: Map<string, ResolvedRoundTemplateAssignment>
 ) {
-  const overrideTemplateId = manualOverrides[recommendation.encounterId];
-  return templatesById.get(overrideTemplateId ?? recommendation.templateId);
+  const templateId = activeAssignments.get(encounterId)?.templateId;
+  return templateId ? templatesById.get(templateId) : undefined;
 }
 
 export default function RoundPanel({
@@ -32,7 +34,8 @@ export default function RoundPanel({
   recommendations,
   charactersById,
   templatesById,
-  manualOverrides,
+  activeAssignments,
+  legalOverrideTemplateIdsByEncounterId,
   onOverride,
 }: RoundPanelProps) {
   return (
@@ -55,9 +58,9 @@ export default function RoundPanel({
           }
 
           const template = getCurrentTemplate(
-            recommendation,
+            recommendation.encounterId,
             templatesById,
-            manualOverrides
+            activeAssignments
           );
           const teamCharacters = template
             ? template.characterIds
@@ -68,10 +71,13 @@ export default function RoundPanel({
             template?.characterIds.includes(recommendation.characterId)
               ? charactersById.get(recommendation.characterId)
               : undefined;
-          const alternateTemplates = encounter.recommendedTeamTemplateIds
+          const alternateTemplates = (
+            legalOverrideTemplateIdsByEncounterId.get(recommendation.encounterId) ??
+            []
+          )
             .map((templateId) => templatesById.get(templateId))
-            .filter((item): item is TeamTemplate => Boolean(item))
-            .filter((item) => item.id !== template?.id);
+            .filter((item): item is TeamTemplate => Boolean(item));
+          const activeAssignment = activeAssignments.get(recommendation.encounterId);
 
           return (
             <BossRecommendationCard
@@ -83,8 +89,8 @@ export default function RoundPanel({
               currentAnchor={currentAnchor}
               alternateTemplates={alternateTemplates}
               isManuallyOverridden={
-                Boolean(manualOverrides[recommendation.encounterId]) &&
-                manualOverrides[recommendation.encounterId] !== recommendation.templateId
+                activeAssignment?.source === 'override' &&
+                activeAssignment.templateId !== recommendation.templateId
               }
               onOverride={(templateId) =>
                 onOverride(recommendation.encounterId, templateId)
