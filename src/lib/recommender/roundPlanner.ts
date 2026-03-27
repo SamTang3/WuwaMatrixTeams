@@ -90,6 +90,59 @@ function createFallbackRecommendation(
   };
 }
 
+function isTemplateRecommended(
+  template: TeamTemplate,
+  encounter: BossEncounter
+): boolean {
+  return (
+    encounter.recommendedTeamTemplateIds.length === 0 ||
+    encounter.recommendedTeamTemplateIds.includes(template.id)
+  );
+}
+
+function isTemplateOwned(
+  template: TeamTemplate,
+  ownedCharacterIds: ReadonlySet<CharacterId>
+): boolean {
+  return template.characterIds.every((characterId) =>
+    ownedCharacterIds.has(characterId)
+  );
+}
+
+function canUseTemplateMembers(
+  template: TeamTemplate,
+  characterById: ReadonlyMap<CharacterId, Character>,
+  usageByCharacterId: ReadonlyMap<CharacterId, number>,
+  strategyGoal: StrategyGoal
+): boolean {
+  return template.characterIds.every((characterId) => {
+    const character = characterById.get(characterId);
+    if (!character) {
+      return false;
+    }
+
+    const usage = usageByCharacterId.get(characterId) ?? 0;
+    return usage < allocateGlobalUsage(character, strategyGoal).maxUses;
+  });
+}
+
+function preservesTemplateIntegrity(
+  template: TeamTemplate,
+  allowMetaSplit: boolean,
+  committedTemplateByCharacterId: ReadonlyMap<CharacterId, string>
+): boolean {
+  if (allowMetaSplit) {
+    return true;
+  }
+
+  return template.characterIds.every((characterId) => {
+    const committedTemplateId = committedTemplateByCharacterId.get(characterId);
+    return (
+      committedTemplateId === undefined || committedTemplateId === template.id
+    );
+  });
+}
+
 function getCandidatePriority(
   candidate: CandidateOption,
   strategyGoal: StrategyGoal
@@ -128,6 +181,60 @@ function compareCandidateOptions(
   return leftIndex - rightIndex;
 }
 
+function selectTemplateAnchor(input: {
+  template: TeamTemplate;
+  encounter: BossEncounter;
+  characters: readonly Character[];
+  characterById: ReadonlyMap<CharacterId, Character>;
+  preferences: Preferences;
+  strategyGoal: StrategyGoal;
+  profileByCharacterId?: Partial<Record<CharacterId, CharacterProfile>>;
+}): CandidateOption | undefined {
+  let bestCandidate: CandidateOption | undefined;
+
+  for (const characterId of input.template.characterIds) {
+    const character = input.characterById.get(characterId);
+    if (!character) {
+      return undefined;
+    }
+
+    const candidate = scoreOption({
+      character,
+      template: input.template,
+      encounter: input.encounter,
+      preferences: input.preferences,
+      profile: input.profileByCharacterId?.[character.id],
+      strategyGoal: input.strategyGoal,
+    });
+
+    if (!bestCandidate) {
+      bestCandidate = candidate;
+      continue;
+    }
+
+    const bestIndex = input.characters.findIndex(
+      (item) => item.id === bestCandidate.character.id
+    );
+    const currentIndex = input.characters.findIndex(
+      (item) => item.id === candidate.character.id
+    );
+
+    if (
+      compareCandidateOptions(
+        candidate,
+        bestCandidate,
+        currentIndex,
+        bestIndex,
+        input.strategyGoal
+      ) < 0
+    ) {
+      bestCandidate = candidate;
+    }
+  }
+
+  return bestCandidate;
+}
+
 export function planRoundRecommendations(
   input: RoundPlannerInput
 ): RoundRecommendation[] {
@@ -136,6 +243,8 @@ export function planRoundRecommendations(
     input.characters.map((character) => [character.id, character] as const)
   );
   const usageByCharacterId = new Map<CharacterId, number>();
+  const committedTemplateByCharacterId = new Map<CharacterId, string>();
+  const ownedCharacterIds = new Set(input.roster.ownedCharacterIds);
 
   for (const character of input.characters) {
     usageByCharacterId.set(character.id, 0);
@@ -157,41 +266,50 @@ export function planRoundRecommendations(
 
     const candidateOptions: CandidateOption[] = [];
 
-    for (const characterId of input.roster.ownedCharacterIds) {
-      const character = characterById.get(characterId);
-      if (!character) {
+    for (const template of input.teamTemplates) {
+      if (!isTemplateRecommended(template, encounter)) {
         continue;
       }
 
-      const usage = usageByCharacterId.get(character.id) ?? 0;
-      const allocation = allocateGlobalUsage(character, input.strategyGoal);
-      if (usage >= allocation.maxUses) {
+      if (!isTemplateOwned(template, ownedCharacterIds)) {
         continue;
       }
 
-      const matchingTemplates = input.teamTemplates.filter((template) => {
-        return template.characterIds.includes(character.id);
+      if (
+        !canUseTemplateMembers(
+          template,
+          characterById,
+          usageByCharacterId,
+          input.strategyGoal
+        )
+      ) {
+        continue;
+      }
+
+      if (
+        !preservesTemplateIntegrity(
+          template,
+          input.preferences.allowMetaSplit,
+          committedTemplateByCharacterId
+        )
+      ) {
+        continue;
+      }
+
+      const anchor = selectTemplateAnchor({
+        template,
+        encounter,
+        characters: input.characters,
+        characterById,
+        preferences: input.preferences,
+        strategyGoal: input.strategyGoal,
+        profileByCharacterId: input.profileByCharacterId,
       });
-
-      for (const template of matchingTemplates) {
-        if (
-          encounter.recommendedTeamTemplateIds.length > 0 &&
-          !encounter.recommendedTeamTemplateIds.includes(template.id)
-        ) {
-          continue;
-        }
-
-        candidateOptions.push(
-          scoreOption({
-            character,
-            template,
-            encounter,
-            preferences: input.preferences,
-            profile: input.profileByCharacterId?.[character.id],
-            strategyGoal: input.strategyGoal,
-          })
-        );
+      if (!anchor) {
+        continue;
       }
+
+      candidateOptions.push(anchor);
     }
 
     if (candidateOptions.length === 0) {
@@ -222,8 +340,13 @@ export function planRoundRecommendations(
     });
 
     const chosen = candidateOptions[0];
-    const currentUsage = usageByCharacterId.get(chosen.character.id) ?? 0;
-    usageByCharacterId.set(chosen.character.id, currentUsage + 1);
+    for (const characterId of chosen.template.characterIds) {
+      const currentUsage = usageByCharacterId.get(characterId) ?? 0;
+      usageByCharacterId.set(characterId, currentUsage + 1);
+      if (!input.preferences.allowMetaSplit) {
+        committedTemplateByCharacterId.set(characterId, chosen.template.id);
+      }
+    }
 
     const reserveNote =
       chosen.reserveBias > 0 && input.strategyGoal !== 'aggressive'

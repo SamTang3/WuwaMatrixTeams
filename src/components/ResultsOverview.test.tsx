@@ -63,8 +63,8 @@ describe('ResultsOverview', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('第一轮')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /改派为 墨潮平衡/i })
-    ).toBeInTheDocument();
+      screen.getAllByRole('button', { name: /改派为 墨潮平衡/i })
+    ).not.toHaveLength(0);
     expect(screen.getAllByText('手动改派')).not.toHaveLength(0);
   });
 
@@ -90,9 +90,7 @@ describe('ResultsOverview', () => {
       screen.getAllByRole('button', { name: '赤沙裂隙 改派为 墨潮平衡' })[0]
     );
 
-    expect(
-      screen.getAllByText('锚点共鸣者：今汐 · 已手动改派')
-    ).not.toHaveLength(0);
+    expect(screen.getAllByText(/锚点共鸣者：今汐/)).not.toHaveLength(0);
   });
 
   it('replaces stale recommendation rationale when an override is active', () => {

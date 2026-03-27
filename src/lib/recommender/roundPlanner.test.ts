@@ -108,6 +108,149 @@ describe('planRoundRecommendations', () => {
     expect(reserve[0]?.characterId).toBe('camellya');
   });
 
+  it('falls back when a recommended template is missing any team member', () => {
+    const round = {
+      id: 'R1',
+      name: 'ownership check',
+      encounterIds: ['ownership-encounter'],
+    } as const;
+
+    const recommendations = planRoundRecommendations({
+      round,
+      encounters: [
+        {
+          id: 'ownership-encounter',
+          name: 'ownership encounter',
+          bossName: 'ownership boss',
+          roundId: 'R1',
+          threatLevel: 'high',
+          recommendedTeamTemplateIds: ['red-bloom'],
+          notes: 'requires the full template',
+        },
+      ],
+      characters,
+      teamTemplates,
+      roster: {
+        ownedCharacterIds: ['camellya', 'shorekeeper'],
+        builtCharacterIds: [],
+        favoriteCharacterIds: [],
+      },
+      preferences: starterPreferences,
+      strategyGoal: 'balanced',
+      profileByCharacterId: {},
+    });
+
+    expect(recommendations).toHaveLength(1);
+    expect(recommendations[0]?.templateId).toBe('unassigned');
+    expect(recommendations[0]?.reason).toContain('fallback');
+  });
+
+  it('counts every displayed template member against usage limits', () => {
+    const round = {
+      id: 'R1',
+      name: 'usage check',
+      encounterIds: ['usage-encounter-1', 'usage-encounter-2'],
+    } as const;
+
+    const recommendations = planRoundRecommendations({
+      round,
+      encounters: [
+        {
+          id: 'usage-encounter-1',
+          name: 'usage encounter 1',
+          bossName: 'usage boss 1',
+          roundId: 'R1',
+          threatLevel: 'high',
+          recommendedTeamTemplateIds: ['red-bloom'],
+          notes: 'first red bloom slot',
+        },
+        {
+          id: 'usage-encounter-2',
+          name: 'usage encounter 2',
+          bossName: 'usage boss 2',
+          roundId: 'R1',
+          threatLevel: 'high',
+          recommendedTeamTemplateIds: ['red-bloom'],
+          notes: 'second red bloom slot',
+        },
+      ],
+      characters,
+      teamTemplates,
+      roster: starterRosterState,
+      preferences: starterPreferences,
+      strategyGoal: 'balanced',
+      profileByCharacterId: {},
+    });
+
+    expect(recommendations.map((item) => item.templateId)).toEqual([
+      'red-bloom',
+      'unassigned',
+    ]);
+  });
+
+  it('changes recommendations when meta split is enabled', () => {
+    const round = {
+      id: 'R1',
+      name: 'meta split check',
+      encounterIds: ['meta-encounter-1', 'meta-encounter-2'],
+    } as const;
+
+    const encounters = [
+      {
+        id: 'meta-encounter-1',
+        name: 'meta encounter 1',
+        bossName: 'meta boss 1',
+        roundId: 'R1',
+        threatLevel: 'high',
+        recommendedTeamTemplateIds: ['red-bloom'],
+        notes: 'starts with red bloom',
+      },
+      {
+        id: 'meta-encounter-2',
+        name: 'meta encounter 2',
+        bossName: 'meta boss 2',
+        roundId: 'R1',
+        threatLevel: 'high',
+        recommendedTeamTemplateIds: ['ink-balance'],
+        notes: 'then asks for ink balance',
+      },
+    ] as const;
+
+    const splitLocked = planRoundRecommendations({
+      round,
+      encounters,
+      characters,
+      teamTemplates,
+      roster: starterRosterState,
+      preferences: starterPreferences,
+      strategyGoal: 'balanced',
+      profileByCharacterId: {},
+    });
+
+    const splitAllowed = planRoundRecommendations({
+      round,
+      encounters,
+      characters,
+      teamTemplates,
+      roster: starterRosterState,
+      preferences: {
+        ...starterPreferences,
+        allowMetaSplit: true,
+      },
+      strategyGoal: 'balanced',
+      profileByCharacterId: {},
+    });
+
+    expect(splitLocked.map((item) => item.templateId)).toEqual([
+      'red-bloom',
+      'unassigned',
+    ]);
+    expect(splitAllowed.map((item) => item.templateId)).toEqual([
+      'red-bloom',
+      'ink-balance',
+    ]);
+  });
+
   it('returns a fallback recommendation when encounter data or candidates are missing', () => {
     const round = {
       id: 'R1',

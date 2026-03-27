@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { characters, matrixSeason, teamTemplates } from '../../data';
-import { createInitialAppState, updateCharacterConfig } from '../../state/appState';
+import {
+  createInitialAppState,
+  updateCharacterConfig,
+} from '../../state/appState';
 import {
   createCharacterProfiles,
   createRecommenderPreferences,
@@ -70,5 +73,69 @@ describe('appAdapter', () => {
     expect(results[0]?.recommendations).toHaveLength(
       matrixSeason.rounds[0].encounterIds.length
     );
+  });
+
+  it('changes season recommendations when allowMetaSplit changes', () => {
+    const season = {
+      id: 'split-season',
+      name: 'split season',
+      seasonLabel: 'test season',
+      rounds: [
+        {
+          id: 'R1',
+          name: 'split round',
+          encounterIds: ['split-encounter-1', 'split-encounter-2'],
+        },
+      ],
+      encounters: [
+        {
+          id: 'split-encounter-1',
+          name: 'split encounter 1',
+          bossName: 'split boss 1',
+          roundId: 'R1',
+          threatLevel: 'high',
+          recommendedTeamTemplateIds: ['red-bloom'],
+          notes: 'open with red bloom',
+        },
+        {
+          id: 'split-encounter-2',
+          name: 'split encounter 2',
+          bossName: 'split boss 2',
+          roundId: 'R1',
+          threatLevel: 'high',
+          recommendedTeamTemplateIds: ['ink-balance'],
+          notes: 'follow with ink balance',
+        },
+      ],
+    } as const;
+
+    const splitLocked = createSeasonRecommendations({
+      season,
+      characters,
+      teamTemplates,
+      state: createInitialAppState({
+        preferences: {
+          allowMetaSplit: false,
+        },
+      }),
+    });
+
+    const splitAllowed = createSeasonRecommendations({
+      season,
+      characters,
+      teamTemplates,
+      state: createInitialAppState({
+        preferences: {
+          allowMetaSplit: true,
+        },
+      }),
+    });
+
+    expect(
+      splitLocked[0]?.recommendations.map((item) => item.templateId)
+    ).toEqual(['red-bloom', 'unassigned']);
+    expect(
+      splitAllowed[0]?.recommendations.map((item) => item.templateId)
+    ).toEqual(['red-bloom', 'ink-balance']);
   });
 });
