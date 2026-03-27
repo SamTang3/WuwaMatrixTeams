@@ -72,4 +72,46 @@ describe('planRoundRecommendations', () => {
     expect(healerUses).toBeLessThanOrEqual(2);
     expect(mainUses).toBeLessThanOrEqual(1);
   });
+
+  it('returns a fallback recommendation when encounter data or candidates are missing', () => {
+    const round = {
+      id: 'R1',
+      name: 'fallback round',
+      encounterIds: ['r1-encounter-1', 'missing-encounter'],
+    } as const;
+
+    const recommendations = planRoundRecommendations({
+      round,
+      encounters: matrixSeason.encounters.slice(0, 1),
+      characters,
+      teamTemplates,
+      roster: {
+        ownedCharacterIds: [],
+        builtCharacterIds: [],
+        favoriteCharacterIds: [],
+      },
+      preferences: starterPreferences,
+      strategyGoal: 'balanced',
+      profileByCharacterId: {},
+    });
+
+    expect(recommendations).toHaveLength(2);
+    expect(recommendations.map((item) => item.encounterId)).toEqual(
+      round.encounterIds
+    );
+    expect(recommendations[0]).toEqual({
+      encounterId: 'r1-encounter-1',
+      characterId: 'unassigned',
+      templateId: 'unassigned',
+      score: 0,
+      reason: expect.stringContaining('fallback'),
+    });
+    expect(recommendations[1]).toEqual({
+      encounterId: 'missing-encounter',
+      characterId: 'unassigned',
+      templateId: 'unassigned',
+      score: 0,
+      reason: expect.stringContaining('missing encounter'),
+    });
+  });
 });

@@ -43,10 +43,6 @@ interface CandidateOption {
   reasons: string[];
 }
 
-function isOwnedCharacter(roster: RosterState, characterId: CharacterId): boolean {
-  return roster.ownedCharacterIds.includes(characterId);
-}
-
 function buildEncounterMap(
   encounters: readonly BossEncounter[]
 ): Map<string, BossEncounter> {
@@ -81,6 +77,19 @@ function scoreOption(
   };
 }
 
+function createFallbackRecommendation(
+  encounterId: string,
+  reason: string
+): RoundRecommendation {
+  return {
+    encounterId,
+    characterId: 'unassigned',
+    templateId: 'unassigned',
+    score: 0,
+    reason,
+  };
+}
+
 function compareCandidateOptions(
   left: CandidateOption,
   right: CandidateOption,
@@ -112,9 +121,6 @@ export function planRoundRecommendations(
   const characterById = new Map(
     input.characters.map((character) => [character.id, character] as const)
   );
-  const templateById = new Map(
-    input.teamTemplates.map((template) => [template.id, template] as const)
-  );
   const usageByCharacterId = new Map<CharacterId, number>();
 
   for (const character of input.characters) {
@@ -126,6 +132,12 @@ export function planRoundRecommendations(
   for (const encounterId of input.round.encounterIds) {
     const encounter = encounterMap.get(encounterId);
     if (!encounter) {
+      recommendations.push(
+        createFallbackRecommendation(
+          encounterId,
+          `missing encounter ${encounterId}; fallback recommendation`
+        )
+      );
       continue;
     }
 
@@ -169,6 +181,12 @@ export function planRoundRecommendations(
     }
 
     if (candidateOptions.length === 0) {
+      recommendations.push(
+        createFallbackRecommendation(
+          encounter.id,
+          `no valid candidate for ${encounter.id}; fallback recommendation`
+        )
+      );
       continue;
     }
 
