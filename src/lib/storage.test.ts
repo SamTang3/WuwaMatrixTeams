@@ -59,6 +59,57 @@ describe('storage helpers', () => {
     expect(loadAppState(storage)).toEqual(state);
   });
 
+  it('migrates a legacy saved payload into the new app state shape', () => {
+    const storage = {
+      getItem: vi.fn().mockReturnValue(
+        JSON.stringify({
+          roster: {
+            ownedCharacterIds: ['camellya'],
+            builtCharacterIds: ['camellya'],
+            favoriteCharacterIds: ['camellya'],
+          },
+          preferences: {
+            preferredCharacterIds: ['camellya'],
+            preferredTeamTemplateIds: ['red-bloom'],
+            avoidedBossIds: ['r1-encounter-4'],
+            notes: ['keep camellya built'],
+          },
+          overrides: {
+            camellya: {
+              signatureRank: 2,
+            },
+          },
+        })
+      ),
+      setItem: vi.fn(),
+    };
+
+    expect(loadAppState(storage)).toEqual(
+      createInitialAppState({
+        roster: {
+          ownedCharacterIds: ['camellya'],
+          builtCharacterIds: ['camellya'],
+          favoriteCharacterIds: ['camellya'],
+        },
+        preferences: {
+          preferredCharacterIds: ['camellya'],
+          preferredTeamTemplateIds: ['red-bloom'],
+          avoidedBossIds: ['r1-encounter-4'],
+          notes: ['keep camellya built'],
+          goal: 'balanced',
+          allowMetaSplit: false,
+        },
+        overrides: {
+          camellya: {
+            isTemplate: false,
+            chain: 0,
+            signatureRank: 2,
+          },
+        },
+      })
+    );
+  });
+
   it('falls back to the initial state for invalid stored data', () => {
     const storage = {
       getItem: vi.fn().mockReturnValue('{not-json'),

@@ -19,6 +19,12 @@ type PersistedAppState = {
   overrides: Record<CharacterId, { isTemplate: boolean; chain: number; signatureRank: number }>;
 };
 
+type LegacyPersistedAppState = {
+  roster: RosterState;
+  preferences: Omit<Preferences, 'goal' | 'allowMetaSplit'>;
+  overrides: Record<CharacterId, { signatureRank: number }>;
+};
+
 function resolveStorage(storage?: StorageLike): StorageLike | null {
   if (storage) {
     return storage;
@@ -55,7 +61,7 @@ function isRosterState(value: unknown): value is RosterState {
   );
 }
 
-function isPreferences(value: unknown): value is Preferences {
+function isLegacyPreferences(value: unknown): value is Omit<Preferences, 'goal' | 'allowMetaSplit'> {
   if (!isRecord(value)) {
     return false;
   }
@@ -64,26 +70,27 @@ function isPreferences(value: unknown): value is Preferences {
     isStringArray(value.preferredCharacterIds) &&
     isStringArray(value.preferredTeamTemplateIds) &&
     isStringArray(value.avoidedBossIds) &&
-    isStringArray(value.notes) &&
+    isStringArray(value.notes)
+  );
+}
+
+function isPreferences(value: unknown): value is Preferences {
+  return (
+    isLegacyPreferences(value) &&
+    isRecord(value) &&
     isGoal(value.goal) &&
     typeof value.allowMetaSplit === 'boolean'
   );
 }
 
-function isPersistedAppState(value: unknown): value is PersistedAppState {
+function isCurrentOverrides(
+  value: unknown
+): value is Record<CharacterId, { isTemplate: boolean; chain: number; signatureRank: number }> {
   if (!isRecord(value)) {
     return false;
   }
 
-  if (!isRosterState(value.roster) || !isPreferences(value.preferences)) {
-    return false;
-  }
-
-  if (!isRecord(value.overrides)) {
-    return false;
-  }
-
-  return Object.values(value.overrides).every((config) => {
+  return Object.values(value).every((config) => {
     return (
       isRecord(config) &&
       typeof config.isTemplate === 'boolean' &&
@@ -92,6 +99,65 @@ function isPersistedAppState(value: unknown): value is PersistedAppState {
       typeof config.signatureRank === 'number' &&
       Number.isFinite(config.signatureRank)
     );
+  });
+}
+
+function isLegacyOverrides(
+  value: unknown
+): value is Record<CharacterId, { signatureRank: number }> {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return Object.values(value).every((config) => {
+    return (
+      isRecord(config) &&
+      typeof config.signatureRank === 'number' &&
+      Number.isFinite(config.signatureRank)
+    );
+  });
+}
+
+function isPersistedAppState(value: unknown): value is PersistedAppState {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    isRosterState(value.roster) &&
+    isPreferences(value.preferences) &&
+    isCurrentOverrides(value.overrides)
+  );
+}
+
+function isLegacyPersistedAppState(value: unknown): value is LegacyPersistedAppState {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    isRosterState(value.roster) &&
+    isLegacyPreferences(value.preferences) &&
+    isLegacyOverrides(value.overrides)
+  );
+}
+
+function migrateLegacyAppState(state: LegacyPersistedAppState): AppState {
+  return createInitialAppState({
+    roster: state.roster,
+    preferences: {
+      ...state.preferences,
+    },
+    overrides: Object.fromEntries(
+      Object.entries(state.overrides).map(([characterId, config]) => [
+        characterId,
+        {
+          isTemplate: false,
+          chain: 0,
+          signatureRank: config.signatureRank,
+        },
+      ])
+    ),
   });
 }
 
@@ -110,11 +176,15 @@ export function loadAppState(storage?: StorageLike): AppState {
     }
 
     const parsedState: unknown = JSON.parse(rawState);
-    if (!isPersistedAppState(parsedState)) {
-      return createInitialAppState();
+    if (isPersistedAppState(parsedState)) {
+      return createInitialAppState(parsedState);
     }
 
-    return createInitialAppState(parsedState);
+    if (isLegacyPersistedAppState(parsedState)) {
+      return migrateLegacyAppState(parsedState);
+    }
+
+    return createInitialAppState();
   } catch {
     return createInitialAppState();
   }
