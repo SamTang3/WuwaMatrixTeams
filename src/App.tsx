@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
-import { characters, matrixSeason } from './data';
+import { characters } from './data';
 import { loadAppState, saveAppState } from './lib/storage';
 import {
   toggleOwnedCharacter,
@@ -50,8 +50,7 @@ const dossierStyles = `
   }
 
   .command-header,
-  .panel,
-  .status-panel {
+  .panel {
     position: relative;
     border: 1px solid var(--line-soft);
     background: linear-gradient(180deg, rgba(255,255,255,0.78), rgba(250,244,235,0.94));
@@ -68,8 +67,7 @@ const dossierStyles = `
   }
 
   .command-header::after,
-  .panel::after,
-  .status-panel::after {
+  .panel::after {
     content: '';
     position: absolute;
     inset: 10px;
@@ -88,7 +86,6 @@ const dossierStyles = `
 
   h1,
   h2,
-  h3,
   p {
     margin: 0;
   }
@@ -104,7 +101,6 @@ const dossierStyles = `
 
   .command-copy,
   .panel-note,
-  .status-copy,
   .strategy-description,
   .character-title,
   .toggle-copy span {
@@ -149,8 +145,7 @@ const dossierStyles = `
     align-items: start;
   }
 
-  .panel,
-  .status-panel {
+  .panel {
     border-radius: 24px;
     padding: 24px;
   }
@@ -213,8 +208,7 @@ const dossierStyles = `
   }
 
   .state-chip,
-  .character-tags span,
-  .summary-list span {
+  .character-tags span {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -269,8 +263,7 @@ const dossierStyles = `
   .toggle-block,
   .field-block,
   .strategy-group,
-  .meta-split-toggle,
-  .status-panel {
+  .meta-split-toggle {
     background: rgba(255,255,255,0.56);
     border: 1px solid rgba(146, 74, 51, 0.1);
   }
@@ -284,8 +277,7 @@ const dossierStyles = `
   }
 
   .config-label,
-  legend,
-  .status-label {
+  legend {
     font-size: 0.85rem;
     font-weight: 700;
     color: var(--ink-700);
@@ -325,11 +317,6 @@ const dossierStyles = `
     padding: 10px 12px;
   }
 
-  .strategy-stack {
-    display: grid;
-    gap: 16px;
-  }
-
   .strategy-group {
     margin: 0;
     padding: 14px;
@@ -362,22 +349,6 @@ const dossierStyles = `
   .meta-split-toggle {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
-  }
-
-  .status-panel {
-    display: grid;
-    gap: 16px;
-  }
-
-  .summary-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
-  .season-label {
-    color: var(--copper-700);
-    font-weight: 700;
   }
 
   @media (max-width: 980px) {
@@ -498,36 +469,12 @@ export default function App() {
             onSignatureRankChange={handleSignatureRankChange}
           />
 
-          <div className="strategy-stack">
-            <StrategyPanel
-              selectedGoal={appState.preferences.goal}
-              allowMetaSplit={appState.preferences.allowMetaSplit}
-              onGoalChange={handleGoalChange}
-              onAllowMetaSplitChange={handleAllowMetaSplitChange}
-            />
-
-            <aside className="status-panel" aria-labelledby="season-title">
-              <div>
-                <p className="panel-kicker">SEASON INTEL</p>
-                <h3 id="season-title">{matrixSeason.name}</h3>
-                <p className="status-copy">{matrixSeason.encounters.length} 个节点已装订入本轮档案。当前策略只负责输入，不提前展示最终编组结果。</p>
-              </div>
-
-              <div>
-                <p className="status-label">赛季标记</p>
-                <p className="season-label">{matrixSeason.seasonLabel}</p>
-              </div>
-
-              <div>
-                <p className="status-label">已记录偏好</p>
-                <div className="summary-list">
-                  <span>{selectedGoalLabel}</span>
-                  <span>{appState.preferences.allowMetaSplit ? '允许拆强队' : '保留整队'}</span>
-                  <span>{ownedCount} 名已入档</span>
-                </div>
-              </div>
-            </aside>
-          </div>
+          <StrategyPanel
+            selectedGoal={appState.preferences.goal}
+            allowMetaSplit={appState.preferences.allowMetaSplit}
+            onGoalChange={handleGoalChange}
+            onAllowMetaSplitChange={handleAllowMetaSplitChange}
+          />
         </div>
       </main>
     </>
