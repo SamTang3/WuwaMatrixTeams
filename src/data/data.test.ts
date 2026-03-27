@@ -68,4 +68,14 @@ describe('starter matrix data', () => {
       expect(encounterIds.has(avoidedBossId)).toBe(true);
     }
   });
+
+  it('keeps user-facing display text readable', () => {
+    expect(characters[0].name).toBe('卡梅莉娅');
+    expect(characters[0].title).toBe('绯叶舞者');
+    expect(teamTemplates[0].name).toBe('赤花绽阵');
+    expect(matrixSeason.name).toBe('矩阵深塔');
+    expect(matrixSeason.seasonLabel).toBe('当前赛季');
+    expect(matrixSeason.rounds[0].name).toBe('第一轮');
+    expect(matrixSeason.encounters[0].name).toBe('潮痕试炼');
+  });
 });

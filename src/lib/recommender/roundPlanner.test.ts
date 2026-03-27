@@ -73,6 +73,41 @@ describe('planRoundRecommendations', () => {
     expect(mainUses).toBeLessThanOrEqual(1);
   });
 
+  it('can change picks when the strategy goal changes', () => {
+    const round = matrixSeason.rounds.find((item) => item.id === 'R1');
+
+    expect(round).toBeDefined();
+
+    const sharedInput = {
+      round: round!,
+      encounters: matrixSeason.encounters,
+      characters,
+      teamTemplates,
+      roster: starterRosterState,
+      preferences: starterPreferences,
+      profileByCharacterId: {
+        camellya: { rarity: 5, chain: 0, signatureRank: 0 },
+        roccia: { rarity: 5, chain: 0, signatureRank: 0 },
+        shorekeeper: { rarity: 5, chain: 0, signatureRank: 0 },
+        jinhsi: { rarity: 5, chain: 0, signatureRank: 0 },
+        zhezhi: { rarity: 5, chain: 0, signatureRank: 0 },
+      },
+    } as const;
+
+    const balanced = planRoundRecommendations({
+      ...sharedInput,
+      strategyGoal: 'balanced',
+    });
+
+    const reserve = planRoundRecommendations({
+      ...sharedInput,
+      strategyGoal: 'reserve',
+    });
+
+    expect(balanced[0]?.characterId).toBe('shorekeeper');
+    expect(reserve[0]?.characterId).toBe('camellya');
+  });
+
   it('returns a fallback recommendation when encounter data or candidates are missing', () => {
     const round = {
       id: 'R1',

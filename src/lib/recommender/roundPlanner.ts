@@ -90,13 +90,27 @@ function createFallbackRecommendation(
   };
 }
 
+function getCandidatePriority(
+  candidate: CandidateOption,
+  strategyGoal: StrategyGoal
+): number {
+  if (strategyGoal === 'reserve') {
+    return candidate.baseScore - candidate.reserveBias * 2;
+  }
+
+  return candidate.baseScore;
+}
+
 function compareCandidateOptions(
   left: CandidateOption,
   right: CandidateOption,
   leftIndex: number,
-  rightIndex: number
+  rightIndex: number,
+  strategyGoal: StrategyGoal
 ): number {
-  const scoreDelta = right.baseScore - left.baseScore;
+  const leftPriority = getCandidatePriority(left, strategyGoal);
+  const rightPriority = getCandidatePriority(right, strategyGoal);
+  const scoreDelta = rightPriority - leftPriority;
   if (scoreDelta !== 0) {
     return scoreDelta;
   }
@@ -198,7 +212,13 @@ export function planRoundRecommendations(
         (character) => character.id === right.character.id
       );
 
-      return compareCandidateOptions(left, right, leftIndex, rightIndex);
+      return compareCandidateOptions(
+        left,
+        right,
+        leftIndex,
+        rightIndex,
+        input.strategyGoal
+      );
     });
 
     const chosen = candidateOptions[0];
