@@ -7,15 +7,11 @@ export interface GlobalUsageAllocation {
   reserveBias: number;
 }
 
-function isHealer(character: Character): boolean {
-  return character.id === 'shorekeeper';
-}
-
 export function allocateGlobalUsage(
   character: Character,
   strategyGoal: StrategyGoal
 ): GlobalUsageAllocation {
-  const maxUses = isHealer(character) ? 2 : 1;
+  const maxUses = character.role === 'support' ? 2 : 1;
 
   if (strategyGoal === 'aggressive') {
     return {
@@ -27,7 +23,7 @@ export function allocateGlobalUsage(
   if (strategyGoal === 'reserve') {
     return {
       maxUses,
-      reserveBias: isHealer(character) ? 2 : 1,
+      reserveBias: character.role === 'support' ? 2 : 1,
     };
   }
 

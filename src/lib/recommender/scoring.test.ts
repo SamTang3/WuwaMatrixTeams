@@ -13,6 +13,7 @@ describe('scoreCharacterCandidate', () => {
     expect(encounter).toBeDefined();
     expect(template).toBeDefined();
     expect(character).toBeDefined();
+    expect(character?.element).toBe('havoc');
 
     const strongProfileScore = scoreCharacterCandidate({
       character: character!,
@@ -65,6 +66,8 @@ describe('scoreCharacterCandidate', () => {
     expect(template).toBeDefined();
     expect(support).toBeDefined();
     expect(main).toBeDefined();
+    expect(support?.role).toBe('support');
+    expect(main?.role).toBe('main');
 
     const supportScore = scoreCharacterCandidate({
       character: support!,

@@ -7,8 +7,8 @@ export interface Character {
   id: CharacterId;
   name: string;
   title: string;
-  element: '气动' | '导电' | '冷凝' | '热熔' | '衍射' | '湮灭';
-  role: '主C' | '副C' | '辅助';
+  element: 'anemo' | 'electro' | 'glacio' | 'fusion' | 'spectro' | 'havoc';
+  role: 'main' | 'sub' | 'support';
 }
 
 export interface RosterState {
@@ -36,7 +36,7 @@ export interface BossEncounter {
   name: string;
   bossName: string;
   roundId: RoundId;
-  threatLevel: '低' | '中' | '高';
+  threatLevel: 'low' | 'medium' | 'high';
   recommendedTeamTemplateIds: TeamTemplateId[];
   notes: string;
 }

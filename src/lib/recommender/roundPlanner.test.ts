@@ -8,6 +8,7 @@ describe('planRoundRecommendations', () => {
     const round = matrixSeason.rounds.find((item) => item.id === 'R1');
 
     expect(round).toBeDefined();
+    expect(matrixSeason.encounters.find((item) => item.id === 'r1-encounter-3')?.threatLevel).toBe('high');
 
     const recommendations = planRoundRecommendations({
       round: round!,
@@ -42,6 +43,7 @@ describe('planRoundRecommendations', () => {
     const round = matrixSeason.rounds.find((item) => item.id === 'R1');
 
     expect(round).toBeDefined();
+    expect(matrixSeason.encounters.find((item) => item.id === 'r1-encounter-1')?.threatLevel).toBe('medium');
 
     const recommendations = planRoundRecommendations({
       round: round!,

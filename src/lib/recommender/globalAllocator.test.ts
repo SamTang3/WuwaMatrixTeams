@@ -9,6 +9,8 @@ describe('allocateGlobalUsage', () => {
 
     expect(healer).toBeDefined();
     expect(main).toBeDefined();
+    expect(healer?.role).toBe('support');
+    expect(main?.role).toBe('main');
 
     expect(allocateGlobalUsage(healer!, 'balanced')).toEqual({
       maxUses: 2,
@@ -26,6 +28,8 @@ describe('allocateGlobalUsage', () => {
 
     expect(healer).toBeDefined();
     expect(main).toBeDefined();
+    expect(healer?.role).toBe('support');
+    expect(main?.role).toBe('main');
 
     expect(allocateGlobalUsage(healer!, 'reserve')).toEqual({
       maxUses: 2,

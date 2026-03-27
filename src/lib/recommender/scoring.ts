@@ -1,4 +1,9 @@
-import type { BossEncounter, Character, Preferences, TeamTemplate } from '../../types/domain';
+import type {
+  BossEncounter,
+  Character,
+  Preferences,
+  TeamTemplate,
+} from '../../types/domain';
 
 export interface CharacterProfile {
   rarity: 4 | 5;
@@ -21,14 +26,6 @@ export interface CharacterScoreResult {
 
 function clampBonus(value: number, maxBonus: number): number {
   return Math.max(0, Math.min(value, maxBonus));
-}
-
-function isSupportRole(character: Character): boolean {
-  return character.id === 'shorekeeper';
-}
-
-function isMainRole(character: Character): boolean {
-  return character.id === 'camellya' || character.id === 'jinhsi';
 }
 
 export function scoreCharacterCandidate(
@@ -66,10 +63,10 @@ export function scoreCharacterCandidate(
     reasons.push(`avoid encounter ${input.encounter.id}`);
   }
 
-  if (isSupportRole(input.character)) {
+  if (input.character.role === 'support') {
     score += 3;
     reasons.push('support role');
-  } else if (isMainRole(input.character)) {
+  } else if (input.character.role === 'main') {
     score += 2;
     reasons.push('main role');
   } else {
