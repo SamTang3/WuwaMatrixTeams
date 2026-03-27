@@ -1,27 +1,19 @@
 ﻿import type { Character } from '../types/domain';
 
-export type CharacterRoleOption = 'main' | 'sub' | 'support';
-
 interface CharacterCardProps {
   character: Character;
   displayName: string;
   displayTitle: string;
   owned: boolean;
   limited: boolean;
-  selectedRole: CharacterRoleOption;
+  isTemplate: boolean;
   selectedChain: number;
   signatureRank: number;
   onToggleOwned: (characterId: string) => void;
-  onRoleChange: (characterId: string, role: CharacterRoleOption) => void;
+  onTemplateChange: (characterId: string, isTemplate: boolean) => void;
   onChainChange: (characterId: string, chain: number) => void;
   onSignatureRankChange: (characterId: string, rank: number) => void;
 }
-
-const roleLabels: Record<CharacterRoleOption, string> = {
-  main: '模板主轴',
-  sub: '模板副轴',
-  support: '模板协同',
-};
 
 const elementLabels: Record<Character['element'], string> = {
   anemo: '气动',
@@ -52,11 +44,11 @@ export default function CharacterCard({
   displayTitle,
   owned,
   limited,
-  selectedRole,
+  isTemplate,
   selectedChain,
   signatureRank,
   onToggleOwned,
-  onRoleChange,
+  onTemplateChange,
   onChainChange,
   onSignatureRankChange,
 }: CharacterCardProps) {
@@ -93,23 +85,21 @@ export default function CharacterCard({
 
       {owned ? (
         <div className="character-config" role="group" aria-label={`${displayName} 调度配置`}>
-          <div className="config-block">
-            <span className="config-label">模板定位</span>
-            <div className="role-toggle-row">
-              {(Object.entries(roleLabels) as [CharacterRoleOption, string][]).map(([role, label]) => (
-                <button
-                  key={role}
-                  type="button"
-                  className={`role-pill ${selectedRole === role ? 'is-selected' : ''}`}
-                  aria-pressed={selectedRole === role}
-                  aria-label={`${label} ${displayName}`}
-                  onClick={() => onRoleChange(character.id, role)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <label className="toggle-block">
+            <span className="config-label">模板角色</span>
+            <span className={`template-toggle ${isTemplate ? 'is-enabled' : ''}`}>
+              <input
+                type="checkbox"
+                aria-label={`模板角色 ${displayName}`}
+                checked={isTemplate}
+                onChange={(event) => onTemplateChange(character.id, event.target.checked)}
+              />
+              <span className="toggle-copy">
+                <strong>{isTemplate ? '已纳入模板' : '未纳入模板'}</strong>
+                <span>{isTemplate ? '推荐器会优先把该角色视为主模板成员。' : '该角色仍可参与编队，但不会被强制纳入模板核心。'}</span>
+              </span>
+            </span>
+          </label>
 
           <label className="field-block">
             <span className="config-label">{displayName} 共鸣链</span>

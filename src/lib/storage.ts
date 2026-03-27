@@ -1,8 +1,9 @@
-import { createInitialAppState, type AppState } from '../state/appState';
+﻿import { createInitialAppState, type AppState } from '../state/appState';
 import type {
   Preferences,
   RosterState,
   CharacterId,
+  StrategyGoal,
 } from '../types/domain';
 
 export const STORAGE_KEY = 'wuwa-teams-app-state';
@@ -15,7 +16,7 @@ export interface StorageLike {
 type PersistedAppState = {
   roster: RosterState;
   preferences: Preferences;
-  overrides: Record<CharacterId, { signatureRank: number }>;
+  overrides: Record<CharacterId, { isTemplate: boolean; chain: number; signatureRank: number }>;
 };
 
 function resolveStorage(storage?: StorageLike): StorageLike | null {
@@ -36,6 +37,10 @@ function isStringArray(value: unknown): value is string[] {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isGoal(value: unknown): value is StrategyGoal {
+  return value === 'breadth' || value === 'power' || value === 'balanced';
 }
 
 function isRosterState(value: unknown): value is RosterState {
@@ -59,7 +64,9 @@ function isPreferences(value: unknown): value is Preferences {
     isStringArray(value.preferredCharacterIds) &&
     isStringArray(value.preferredTeamTemplateIds) &&
     isStringArray(value.avoidedBossIds) &&
-    isStringArray(value.notes)
+    isStringArray(value.notes) &&
+    isGoal(value.goal) &&
+    typeof value.allowMetaSplit === 'boolean'
   );
 }
 
@@ -79,6 +86,9 @@ function isPersistedAppState(value: unknown): value is PersistedAppState {
   return Object.values(value.overrides).every((config) => {
     return (
       isRecord(config) &&
+      typeof config.isTemplate === 'boolean' &&
+      typeof config.chain === 'number' &&
+      Number.isFinite(config.chain) &&
       typeof config.signatureRank === 'number' &&
       Number.isFinite(config.signatureRank)
     );

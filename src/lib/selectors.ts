@@ -1,4 +1,4 @@
-import type { CharacterId } from '../types/domain';
+﻿import type { CharacterId } from '../types/domain';
 import type { AppState, CharacterConfig } from '../state/appState';
 
 export function selectOwnedCharacterIds(state: AppState): readonly CharacterId[] {
@@ -16,5 +16,9 @@ export function selectCharacterConfig(
   state: AppState,
   characterId: CharacterId
 ): CharacterConfig {
-  return state.overrides[characterId] ?? { signatureRank: 0 };
+  return state.overrides[characterId] ?? {
+    isTemplate: false,
+    chain: 0,
+    signatureRank: 0,
+  };
 }

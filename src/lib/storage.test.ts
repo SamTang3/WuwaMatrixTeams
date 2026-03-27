@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+﻿import { describe, expect, it, vi } from 'vitest';
 import {
   loadAppState,
   saveAppState,
@@ -20,7 +20,7 @@ describe('storage helpers', () => {
     expect(loadAppState(storage)).toEqual(createInitialAppState());
   });
 
-  it('round-trips a persisted app state', () => {
+  it('round-trips a persisted app state with explicit strategy and roster config fields', () => {
     const state = createInitialAppState({
       roster: {
         ownedCharacterIds: ['camellya'],
@@ -32,9 +32,13 @@ describe('storage helpers', () => {
         preferredTeamTemplateIds: ['red-bloom'],
         avoidedBossIds: [],
         notes: ['keep camellya built'],
+        goal: 'balanced',
+        allowMetaSplit: true,
       },
       overrides: {
         camellya: {
+          isTemplate: true,
+          chain: 5,
           signatureRank: 2,
         },
       },
@@ -78,9 +82,13 @@ describe('storage helpers', () => {
             preferredTeamTemplateIds: [],
             avoidedBossIds: [],
             notes: [],
+            goal: 'power',
+            allowMetaSplit: true,
           },
           overrides: {
             camellya: {
+              isTemplate: 'yes',
+              chain: 5,
               signatureRank: 'two',
             },
           },

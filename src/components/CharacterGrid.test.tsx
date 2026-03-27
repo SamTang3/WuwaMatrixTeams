@@ -5,10 +5,10 @@ import { characters } from '../data';
 import CharacterGrid from './CharacterGrid';
 
 describe('CharacterGrid', () => {
-  it('toggles owned state from the character card and reveals dossier controls', async () => {
+  it('toggles owned state from the character card and reveals template toggle plus config controls', async () => {
     const user = userEvent.setup();
     const handleToggleOwned = vi.fn();
-    const handleRoleChange = vi.fn();
+    const handleTemplateChange = vi.fn();
     const handleChainChange = vi.fn();
     const handleSignatureRankChange = vi.fn();
 
@@ -16,11 +16,11 @@ describe('CharacterGrid', () => {
       <CharacterGrid
         characters={characters}
         ownedCharacterIds={[]}
-        roleByCharacterId={{}}
+        templateByCharacterId={{}}
         chainByCharacterId={{}}
         signatureRankByCharacterId={{}}
         onToggleOwned={handleToggleOwned}
-        onRoleChange={handleRoleChange}
+        onTemplateChange={handleTemplateChange}
         onChainChange={handleChainChange}
         onSignatureRankChange={handleSignatureRankChange}
       />
@@ -37,11 +37,11 @@ describe('CharacterGrid', () => {
       <CharacterGrid
         characters={characters}
         ownedCharacterIds={['camellya']}
-        roleByCharacterId={{ camellya: 'main' }}
+        templateByCharacterId={{ camellya: true }}
         chainByCharacterId={{ camellya: 3 }}
         signatureRankByCharacterId={{ camellya: 1 }}
         onToggleOwned={handleToggleOwned}
-        onRoleChange={handleRoleChange}
+        onTemplateChange={handleTemplateChange}
         onChainChange={handleChainChange}
         onSignatureRankChange={handleSignatureRankChange}
       />
@@ -51,8 +51,11 @@ describe('CharacterGrid', () => {
       screen.getByRole('group', { name: '卡梅莉娅 调度配置' })
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '模板主轴 卡梅莉娅' }));
-    expect(handleRoleChange).toHaveBeenCalledWith('camellya', 'main');
+    const templateToggle = screen.getByRole('checkbox', { name: '模板角色 卡梅莉娅' });
+    expect(templateToggle).toBeChecked();
+
+    await user.click(templateToggle);
+    expect(handleTemplateChange).toHaveBeenCalledWith('camellya', false);
 
     await user.selectOptions(screen.getByLabelText('卡梅莉娅 共鸣链'), '4');
     expect(handleChainChange).toHaveBeenCalledWith('camellya', 4);
@@ -66,16 +69,17 @@ describe('CharacterGrid', () => {
       <CharacterGrid
         characters={characters}
         ownedCharacterIds={['roccia']}
-        roleByCharacterId={{ roccia: 'support' }}
+        templateByCharacterId={{ roccia: false }}
         chainByCharacterId={{ roccia: 2 }}
         signatureRankByCharacterId={{}}
         onToggleOwned={vi.fn()}
-        onRoleChange={vi.fn()}
+        onTemplateChange={vi.fn()}
         onChainChange={vi.fn()}
         onSignatureRankChange={vi.fn()}
       />
     );
 
+    expect(screen.getByRole('checkbox', { name: '模板角色 洛可可' })).toBeInTheDocument();
     expect(screen.getByLabelText('洛可可 共鸣链')).toBeInTheDocument();
     expect(screen.queryByLabelText('洛可可 专武')).not.toBeInTheDocument();
   });

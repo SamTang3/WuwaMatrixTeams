@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import {
   createInitialAppState,
   defaultPreferences,
@@ -39,39 +39,50 @@ describe('app state helpers', () => {
     expect(unowned.roster.ownedCharacterIds).toEqual([]);
   });
 
-  it('updates a character config by merging the existing config', () => {
+  it('updates a character config by merging explicit roster input fields', () => {
     const state = createInitialAppState({
       overrides: {
         camellya: {
+          isTemplate: false,
+          chain: 2,
           signatureRank: 1,
         },
       },
     });
 
     const next = updateCharacterConfig(state, 'camellya', {
-      signatureRank: 2,
+      isTemplate: true,
+      signatureRank: 0,
     });
 
-    expect(next.overrides.camellya).toEqual({ signatureRank: 2 });
+    expect(next.overrides.camellya).toEqual({
+      isTemplate: true,
+      chain: 2,
+      signatureRank: 0,
+    });
   });
 
-  it('updates preferences by merging the provided fields', () => {
+  it('updates preferences by merging strategy fields alongside existing inputs', () => {
     const state = createInitialAppState({
       preferences: {
         preferredCharacterIds: [],
         preferredTeamTemplateIds: [],
         avoidedBossIds: [],
         notes: [],
+        goal: 'breadth',
+        allowMetaSplit: false,
       },
     });
 
     const next = updatePreferences(state, {
       preferredTeamTemplateIds: ['red-bloom'],
-      notes: ['prioritize sustain'],
+      goal: 'power',
+      allowMetaSplit: true,
     });
 
     expect(next.preferences.preferredTeamTemplateIds).toEqual(['red-bloom']);
-    expect(next.preferences.notes).toEqual(['prioritize sustain']);
+    expect(next.preferences.goal).toBe('power');
+    expect(next.preferences.allowMetaSplit).toBe(true);
     expect(next.preferences.preferredCharacterIds).toEqual([]);
   });
 });

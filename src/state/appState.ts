@@ -1,10 +1,12 @@
-import type { Preferences, RosterState, CharacterId } from '../types/domain';
+﻿import type { Preferences, RosterState, CharacterId } from '../types/domain';
 import {
   starterPreferences,
   starterRosterState,
 } from './defaults';
 
 export interface CharacterConfig {
+  isTemplate: boolean;
+  chain: number;
   signatureRank: number;
 }
 
@@ -21,6 +23,8 @@ export const defaultPreferences: Preferences = {
   preferredTeamTemplateIds: [...starterPreferences.preferredTeamTemplateIds],
   avoidedBossIds: [...starterPreferences.avoidedBossIds],
   notes: [...starterPreferences.notes],
+  goal: starterPreferences.goal,
+  allowMetaSplit: starterPreferences.allowMetaSplit,
 };
 
 const defaultRoster: RosterState = {
@@ -51,6 +55,8 @@ function clonePreferences(
       ...(preferences?.avoidedBossIds ?? defaultPreferences.avoidedBossIds),
     ],
     notes: [...(preferences?.notes ?? defaultPreferences.notes)],
+    goal: preferences?.goal ?? defaultPreferences.goal,
+    allowMetaSplit: preferences?.allowMetaSplit ?? defaultPreferences.allowMetaSplit,
   };
 }
 
@@ -62,6 +68,8 @@ function cloneOverrides(
     entries.map(([characterId, config]) => [
       characterId,
       {
+        isTemplate: config.isTemplate,
+        chain: config.chain,
         signatureRank: config.signatureRank,
       },
     ])
@@ -100,7 +108,11 @@ export function updateCharacterConfig(
   characterId: CharacterId,
   config: Partial<CharacterConfig>
 ): AppState {
-  const currentConfig = state.overrides[characterId] ?? { signatureRank: 0 };
+  const currentConfig = state.overrides[characterId] ?? {
+    isTemplate: false,
+    chain: 0,
+    signatureRank: 0,
+  };
 
   return {
     ...state,

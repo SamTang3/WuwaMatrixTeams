@@ -1,4 +1,4 @@
-import type { Preferences, RosterState } from '../types/domain';
+﻿import type { Preferences, RosterState } from '../types/domain';
 
 export const starterRosterState = {
   ownedCharacterIds: ['camellya', 'roccia', 'shorekeeper', 'jinhsi', 'zhezhi'],
@@ -11,4 +11,6 @@ export const starterPreferences = {
   preferredTeamTemplateIds: ['red-bloom'],
   avoidedBossIds: ['r1-encounter-4'],
   notes: ['priority sustain', 'keep Shorekeeper available'],
+  goal: 'balanced',
+  allowMetaSplit: false,
 } as const satisfies Preferences;

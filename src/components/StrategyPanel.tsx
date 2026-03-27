@@ -1,4 +1,4 @@
-﻿export type StrategyGoal = 'stable-clear' | 'push-score' | 'favorite-first';
+﻿import type { StrategyGoal } from '../types/domain';
 
 interface StrategyPanelProps {
   selectedGoal: StrategyGoal;
@@ -9,24 +9,24 @@ interface StrategyPanelProps {
 
 const goals: { value: StrategyGoal; label: string; description: string }[] = [
   {
-    value: 'stable-clear',
-    label: '稳定通关',
-    description: '优先保证每轮都有稳妥解。',
+    value: 'breadth',
+    label: '优先保证队伍广度',
+    description: '优先让每一层都有可用队伍，不把战力过度集中在单一路线。',
   },
   {
-    value: 'push-score',
-    label: '优先满星',
-    description: '允许更激进的拆队，追求高压轮次上限。',
+    value: 'power',
+    label: '优先保证队伍强度',
+    description: '让最强角色优先聚拢，确保关键节点能打出最高强度。',
   },
   {
-    value: 'favorite-first',
-    label: '偏爱本命',
-    description: '尽量围绕你偏好的角色组织主队。',
+    value: 'balanced',
+    label: '均衡',
+    description: '在覆盖面与单队强度之间保持中性折中。',
   },
 ];
 
 export function getStrategyGoalLabel(goal: StrategyGoal) {
-  return goals.find((item) => item.value === goal)?.label ?? '稳定通关';
+  return goals.find((item) => item.value === goal)?.label ?? '均衡';
 }
 
 export default function StrategyPanel({

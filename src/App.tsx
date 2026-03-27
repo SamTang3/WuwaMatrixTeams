@@ -9,89 +9,8 @@ import {
 } from './state/appState';
 import Header from './components/Header';
 import CharacterGrid from './components/CharacterGrid';
-import type { CharacterRoleOption } from './components/CharacterCard';
-import StrategyPanel, {
-  getStrategyGoalLabel,
-  type StrategyGoal,
-} from './components/StrategyPanel';
-
-const GOAL_PREFIX = 'ui:goal:';
-const META_SPLIT_PREFIX = 'ui:meta-split:';
-const ROLE_PREFIX = 'ui:role:';
-const CHAIN_PREFIX = 'ui:chain:';
-
-function parseUiState(notes: readonly string[]) {
-  const roleByCharacterId: Record<string, CharacterRoleOption> = {};
-  const chainByCharacterId: Record<string, number> = {};
-  let selectedGoal: StrategyGoal = 'stable-clear';
-  let allowMetaSplit = false;
-  const freeNotes: string[] = [];
-
-  notes.forEach((note) => {
-    if (note.startsWith(GOAL_PREFIX)) {
-      const value = note.slice(GOAL_PREFIX.length) as StrategyGoal;
-      if (value === 'stable-clear' || value === 'push-score' || value === 'favorite-first') {
-        selectedGoal = value;
-        return;
-      }
-    }
-
-    if (note.startsWith(META_SPLIT_PREFIX)) {
-      allowMetaSplit = note.slice(META_SPLIT_PREFIX.length) === '1';
-      return;
-    }
-
-    if (note.startsWith(ROLE_PREFIX)) {
-      const [characterId, role] = note.slice(ROLE_PREFIX.length).split(':');
-      if (role === 'main' || role === 'sub' || role === 'support') {
-        roleByCharacterId[characterId] = role;
-        return;
-      }
-    }
-
-    if (note.startsWith(CHAIN_PREFIX)) {
-      const [characterId, rawChain] = note.slice(CHAIN_PREFIX.length).split(':');
-      const parsedChain = Number(rawChain);
-      if (Number.isFinite(parsedChain)) {
-        chainByCharacterId[characterId] = parsedChain;
-        return;
-      }
-    }
-
-    freeNotes.push(note);
-  });
-
-  return {
-    selectedGoal,
-    allowMetaSplit,
-    roleByCharacterId,
-    chainByCharacterId,
-    freeNotes,
-  };
-}
-
-function buildNotes(
-  baseNotes: readonly string[],
-  selectedGoal: StrategyGoal,
-  allowMetaSplit: boolean,
-  roleByCharacterId: Record<string, CharacterRoleOption>,
-  chainByCharacterId: Record<string, number>
-) {
-  const roleNotes = Object.entries(roleByCharacterId)
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([characterId, role]) => `${ROLE_PREFIX}${characterId}:${role}`);
-  const chainNotes = Object.entries(chainByCharacterId)
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([characterId, chain]) => `${CHAIN_PREFIX}${characterId}:${chain}`);
-
-  return [
-    `${GOAL_PREFIX}${selectedGoal}`,
-    `${META_SPLIT_PREFIX}${allowMetaSplit ? '1' : '0'}`,
-    ...roleNotes,
-    ...chainNotes,
-    ...baseNotes,
-  ];
-}
+import StrategyPanel, { getStrategyGoalLabel } from './components/StrategyPanel';
+import type { StrategyGoal } from './types/domain';
 
 const dossierStyles = `
   :root {
@@ -187,7 +106,8 @@ const dossierStyles = `
   .panel-note,
   .status-copy,
   .strategy-description,
-  .character-title {
+  .character-title,
+  .toggle-copy span {
     color: var(--ink-700);
     line-height: 1.65;
   }
@@ -321,7 +241,6 @@ const dossierStyles = `
   }
 
   .ownership-toggle,
-  .role-pill,
   select {
     border-radius: 14px;
     border: 1px solid rgba(146, 74, 51, 0.18);
@@ -329,12 +248,8 @@ const dossierStyles = `
     color: var(--ink-900);
   }
 
-  .ownership-toggle,
-  .role-pill {
-    cursor: pointer;
-  }
-
   .ownership-toggle {
+    cursor: pointer;
     padding: 12px 14px;
     font-weight: 700;
     background: rgba(146, 74, 51, 0.06);
@@ -351,7 +266,7 @@ const dossierStyles = `
     padding-top: 4px;
   }
 
-  .config-block,
+  .toggle-block,
   .field-block,
   .strategy-group,
   .meta-split-toggle,
@@ -360,7 +275,7 @@ const dossierStyles = `
     border: 1px solid rgba(146, 74, 51, 0.1);
   }
 
-  .config-block,
+  .toggle-block,
   .field-block {
     display: grid;
     gap: 10px;
@@ -376,19 +291,33 @@ const dossierStyles = `
     color: var(--ink-700);
   }
 
-  .role-toggle-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+  .template-toggle {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding: 12px;
+    border-radius: 14px;
+    background: rgba(146, 74, 51, 0.04);
+    border: 1px solid rgba(146, 74, 51, 0.12);
   }
 
-  .role-pill {
-    padding: 10px 12px;
+  .template-toggle input,
+  .strategy-option input,
+  .meta-split-toggle input {
+    accent-color: var(--copper-700);
   }
 
-  .role-pill.is-selected {
-    color: white;
-    background: linear-gradient(135deg, var(--copper-500), var(--copper-700));
+  .template-toggle.is-enabled,
+  .strategy-option.is-selected,
+  .meta-split-toggle.is-enabled {
+    border-color: rgba(146, 74, 51, 0.24);
+    background: rgba(146, 74, 51, 0.08);
+  }
+
+  .toggle-copy {
+    display: grid;
+    gap: 4px;
   }
 
   select {
@@ -424,17 +353,6 @@ const dossierStyles = `
     padding: 14px;
     border-radius: 16px;
     cursor: pointer;
-  }
-
-  .strategy-option input,
-  .meta-split-toggle input {
-    accent-color: var(--copper-700);
-  }
-
-  .strategy-option.is-selected,
-  .meta-split-toggle.is-enabled {
-    border-color: rgba(146, 74, 51, 0.24);
-    background: rgba(146, 74, 51, 0.08);
   }
 
   .strategy-label {
@@ -480,90 +398,64 @@ export default function App() {
     saveAppState(undefined, appState);
   }, [appState]);
 
-  const parsedUiState = useMemo(
-    () => parseUiState(appState.preferences.notes),
-    [appState.preferences.notes]
-  );
-
   const ownedCount = appState.roster.ownedCharacterIds.length;
   const totalCount = characters.length;
-  const selectedGoalLabel = getStrategyGoalLabel(parsedUiState.selectedGoal);
+  const selectedGoalLabel = getStrategyGoalLabel(appState.preferences.goal);
 
-  function updateUiNotes(nextValues: {
-    selectedGoal?: StrategyGoal;
-    allowMetaSplit?: boolean;
-    roleByCharacterId?: Record<string, CharacterRoleOption>;
-    chainByCharacterId?: Record<string, number>;
-  }) {
-    setAppState((currentState) => {
-      const currentUi = parseUiState(currentState.preferences.notes);
-      return updatePreferences(currentState, {
-        notes: buildNotes(
-          currentUi.freeNotes,
-          nextValues.selectedGoal ?? currentUi.selectedGoal,
-          nextValues.allowMetaSplit ?? currentUi.allowMetaSplit,
-          nextValues.roleByCharacterId ?? currentUi.roleByCharacterId,
-          nextValues.chainByCharacterId ?? currentUi.chainByCharacterId
-        ),
-      });
-    });
-  }
+  const configByCharacterId = useMemo(
+    () => Object.fromEntries(
+      characters.map((character) => [
+        character.id,
+        appState.overrides[character.id] ?? {
+          isTemplate: false,
+          chain: 0,
+          signatureRank: 0,
+        },
+      ])
+    ),
+    [appState.overrides]
+  );
 
   function handleToggleOwned(characterId: string) {
-    setAppState((currentState) => {
-      const nextState = toggleOwnedCharacter(currentState, characterId);
-      const isOwned = nextState.roster.ownedCharacterIds.includes(characterId);
-      const currentUi = parseUiState(nextState.preferences.notes);
-      const nextRoles = { ...currentUi.roleByCharacterId };
-      const nextChains = { ...currentUi.chainByCharacterId };
-      const character = characters.find((item) => item.id === characterId);
-
-      if (!isOwned) {
-        delete nextRoles[characterId];
-        delete nextChains[characterId];
-      } else if (character) {
-        nextRoles[characterId] = currentUi.roleByCharacterId[characterId] ?? character.role;
-        nextChains[characterId] = currentUi.chainByCharacterId[characterId] ?? 0;
-      }
-
-      const nextWithNotes = updatePreferences(nextState, {
-        notes: buildNotes(
-          currentUi.freeNotes,
-          currentUi.selectedGoal,
-          currentUi.allowMetaSplit,
-          nextRoles,
-          nextChains
-        ),
-      });
-
-      return !isOwned
-        ? updateCharacterConfig(nextWithNotes, characterId, { signatureRank: 0 })
-        : nextWithNotes;
-    });
+    setAppState((currentState) => toggleOwnedCharacter(currentState, characterId));
   }
 
-  function handleRoleChange(characterId: string, role: CharacterRoleOption) {
-    updateUiNotes({
-      roleByCharacterId: {
-        ...parsedUiState.roleByCharacterId,
-        [characterId]: role,
-      },
-    });
+  function handleTemplateChange(characterId: string, isTemplate: boolean) {
+    setAppState((currentState) =>
+      updateCharacterConfig(currentState, characterId, {
+        isTemplate,
+      })
+    );
   }
 
   function handleChainChange(characterId: string, chain: number) {
-    updateUiNotes({
-      chainByCharacterId: {
-        ...parsedUiState.chainByCharacterId,
-        [characterId]: chain,
-      },
-    });
+    setAppState((currentState) =>
+      updateCharacterConfig(currentState, characterId, {
+        chain,
+      })
+    );
   }
 
   function handleSignatureRankChange(characterId: string, signatureRank: number) {
     setAppState((currentState) =>
       updateCharacterConfig(currentState, characterId, {
         signatureRank,
+      })
+    );
+  }
+
+  function handleGoalChange(goal: StrategyGoal) {
+    setAppState((currentState) =>
+      updatePreferences(currentState, {
+        goal,
+      })
+    );
+  }
+
+  function handleAllowMetaSplitChange(allowMetaSplit: boolean) {
+    setAppState((currentState) =>
+      updatePreferences(currentState, {
+        allowMetaSplit,
       })
     );
   }
@@ -582,26 +474,36 @@ export default function App() {
           <CharacterGrid
             characters={characters}
             ownedCharacterIds={appState.roster.ownedCharacterIds}
-            roleByCharacterId={parsedUiState.roleByCharacterId}
-            chainByCharacterId={parsedUiState.chainByCharacterId}
+            templateByCharacterId={Object.fromEntries(
+              Object.entries(configByCharacterId).map(([characterId, config]) => [
+                characterId,
+                config.isTemplate,
+              ])
+            )}
+            chainByCharacterId={Object.fromEntries(
+              Object.entries(configByCharacterId).map(([characterId, config]) => [
+                characterId,
+                config.chain,
+              ])
+            )}
             signatureRankByCharacterId={Object.fromEntries(
-              Object.entries(appState.overrides).map(([characterId, config]) => [
+              Object.entries(configByCharacterId).map(([characterId, config]) => [
                 characterId,
                 config.signatureRank,
               ])
             )}
             onToggleOwned={handleToggleOwned}
-            onRoleChange={handleRoleChange}
+            onTemplateChange={handleTemplateChange}
             onChainChange={handleChainChange}
             onSignatureRankChange={handleSignatureRankChange}
           />
 
           <div className="strategy-stack">
             <StrategyPanel
-              selectedGoal={parsedUiState.selectedGoal}
-              allowMetaSplit={parsedUiState.allowMetaSplit}
-              onGoalChange={(selectedGoal) => updateUiNotes({ selectedGoal })}
-              onAllowMetaSplitChange={(allowMetaSplit) => updateUiNotes({ allowMetaSplit })}
+              selectedGoal={appState.preferences.goal}
+              allowMetaSplit={appState.preferences.allowMetaSplit}
+              onGoalChange={handleGoalChange}
+              onAllowMetaSplitChange={handleAllowMetaSplitChange}
             />
 
             <aside className="status-panel" aria-labelledby="season-title">
@@ -620,7 +522,7 @@ export default function App() {
                 <p className="status-label">已记录偏好</p>
                 <div className="summary-list">
                   <span>{selectedGoalLabel}</span>
-                  <span>{parsedUiState.allowMetaSplit ? '允许拆强队' : '保留整队'}</span>
+                  <span>{appState.preferences.allowMetaSplit ? '允许拆强队' : '保留整队'}</span>
                   <span>{ownedCount} 名已入档</span>
                 </div>
               </div>

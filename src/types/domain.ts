@@ -1,7 +1,8 @@
-export type CharacterId = string;
+﻿export type CharacterId = string;
 export type TeamTemplateId = string;
 export type BossEncounterId = string;
 export type RoundId = 'R1';
+export type StrategyGoal = 'breadth' | 'power' | 'balanced';
 
 export interface Character {
   id: CharacterId;
@@ -22,6 +23,8 @@ export interface Preferences {
   preferredTeamTemplateIds: TeamTemplateId[];
   avoidedBossIds: BossEncounterId[];
   notes: string[];
+  goal: StrategyGoal;
+  allowMetaSplit: boolean;
 }
 
 export interface TeamTemplate {

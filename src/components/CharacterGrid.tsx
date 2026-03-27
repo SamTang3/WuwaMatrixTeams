@@ -1,14 +1,14 @@
 ﻿import type { Character } from '../types/domain';
-import CharacterCard, { type CharacterRoleOption } from './CharacterCard';
+import CharacterCard from './CharacterCard';
 
 interface CharacterGridProps {
   characters: readonly Character[];
   ownedCharacterIds: readonly string[];
-  roleByCharacterId: Record<string, CharacterRoleOption>;
+  templateByCharacterId: Record<string, boolean>;
   chainByCharacterId: Record<string, number>;
   signatureRankByCharacterId: Record<string, number>;
   onToggleOwned: (characterId: string) => void;
-  onRoleChange: (characterId: string, role: CharacterRoleOption) => void;
+  onTemplateChange: (characterId: string, isTemplate: boolean) => void;
   onChainChange: (characterId: string, chain: number) => void;
   onSignatureRankChange: (characterId: string, rank: number) => void;
 }
@@ -32,11 +32,11 @@ export function getCharacterDossier(character: Character) {
 export default function CharacterGrid({
   characters,
   ownedCharacterIds,
-  roleByCharacterId,
+  templateByCharacterId,
   chainByCharacterId,
   signatureRankByCharacterId,
   onToggleOwned,
-  onRoleChange,
+  onTemplateChange,
   onChainChange,
   onSignatureRankChange,
 }: CharacterGridProps) {
@@ -63,11 +63,11 @@ export default function CharacterGrid({
               displayTitle={dossier.title}
               owned={owned}
               limited={dossier.limited}
-              selectedRole={roleByCharacterId[character.id] ?? character.role}
+              isTemplate={templateByCharacterId[character.id] ?? false}
               selectedChain={chainByCharacterId[character.id] ?? 0}
               signatureRank={signatureRankByCharacterId[character.id] ?? 0}
               onToggleOwned={onToggleOwned}
-              onRoleChange={onRoleChange}
+              onTemplateChange={onTemplateChange}
               onChainChange={onChainChange}
               onSignatureRankChange={onSignatureRankChange}
             />
