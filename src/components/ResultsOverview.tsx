@@ -18,16 +18,41 @@ interface ResultsOverviewProps {
   onOverride: (encounterId: string, templateId: string) => void;
 }
 
-function countAssignedRecommendations(recommendationRounds: RecommendationRound[]) {
-  return recommendationRounds
-    .flatMap((item) => item.recommendations)
-    .filter((item) => item.templateId !== 'unassigned').length;
+function getActiveTemplateId(
+  encounterId: string,
+  fallbackTemplateId: string,
+  manualOverrides: Record<string, string | undefined>
+) {
+  return manualOverrides[encounterId] ?? fallbackTemplateId;
 }
 
-function countFallbackRecommendations(recommendationRounds: RecommendationRound[]) {
+function countAssignedRecommendations(
+  recommendationRounds: RecommendationRound[],
+  manualOverrides: Record<string, string | undefined>,
+  templatesById: Map<string, TeamTemplate>
+) {
   return recommendationRounds
     .flatMap((item) => item.recommendations)
-    .filter((item) => item.templateId === 'unassigned').length;
+    .filter((item) =>
+      templatesById.has(
+        getActiveTemplateId(item.encounterId, item.templateId, manualOverrides)
+      )
+    ).length;
+}
+
+function countFallbackRecommendations(
+  recommendationRounds: RecommendationRound[],
+  manualOverrides: Record<string, string | undefined>,
+  templatesById: Map<string, TeamTemplate>
+) {
+  return recommendationRounds
+    .flatMap((item) => item.recommendations)
+    .filter(
+      (item) =>
+        !templatesById.has(
+          getActiveTemplateId(item.encounterId, item.templateId, manualOverrides)
+        )
+    ).length;
 }
 
 export default function ResultsOverview({
@@ -53,8 +78,16 @@ export default function ResultsOverview({
     (total, item) => total + item.recommendations.length,
     0
   );
-  const assignedCount = countAssignedRecommendations(recommendationRounds);
-  const fallbackCount = countFallbackRecommendations(recommendationRounds);
+  const assignedCount = countAssignedRecommendations(
+    recommendationRounds,
+    manualOverrides,
+    templatesById
+  );
+  const fallbackCount = countFallbackRecommendations(
+    recommendationRounds,
+    manualOverrides,
+    templatesById
+  );
 
   return (
     <section className="results-overview" aria-labelledby="results-title">

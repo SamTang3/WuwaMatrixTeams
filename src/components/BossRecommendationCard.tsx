@@ -61,7 +61,13 @@ export default function BossRecommendationCard({
   isManuallyOverridden,
   onOverride,
 }: BossRecommendationCardProps) {
-  const reasonItems = formatReason(recommendation.reason);
+  const reasonItems = isManuallyOverridden
+    ? [
+        '手动改派已生效',
+        `改用模板：${template?.name ?? '暂无可用模板'}`,
+        ...(template ? [template.description] : []),
+      ]
+    : formatReason(recommendation.reason);
   const anchorName = template
     ? getAnchorName(currentAnchor, template.characterIds, teamCharacters)
     : '待指派';
