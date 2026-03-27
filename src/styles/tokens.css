@@ -1,0 +1,46 @@
+:root {
+  color-scheme: light;
+  --sand-000: #fffaf1;
+  --sand-050: #f9f1e4;
+  --sand-100: #f2e4d0;
+  --sand-200: #e4ceb0;
+  --sand-300: #cfb08b;
+  --sand-400: #af8866;
+  --ink-900: #261914;
+  --ink-800: #453128;
+  --ink-700: #63483c;
+  --ink-500: #8f705f;
+  --ink-400: #b2917d;
+  --copper-900: #5d281d;
+  --copper-700: #8f412e;
+  --copper-600: #a84f38;
+  --copper-500: #c06a4a;
+  --copper-300: #db9a76;
+  --sage-500: #53685f;
+  --sage-200: #d4dfd8;
+  --panel-base: rgba(255, 250, 242, 0.88);
+  --panel-strong: rgba(247, 236, 221, 0.94);
+  --panel-border: rgba(143, 65, 46, 0.18);
+  --panel-border-strong: rgba(143, 65, 46, 0.34);
+  --panel-shadow: 0 26px 70px rgba(89, 56, 38, 0.16);
+  --panel-shadow-soft: 0 16px 36px rgba(89, 56, 38, 0.1);
+  --radius-2xl: 32px;
+  --radius-xl: 26px;
+  --radius-lg: 20px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+  --grid-gap: clamp(18px, 2vw, 28px);
+  --page-padding: clamp(16px, 3vw, 32px);
+  --frame-width: 1480px;
+  --font-display:
+    'Noto Serif SC',
+    'Source Han Serif SC',
+    'STSong',
+    'Songti SC',
+    serif;
+  --font-body:
+    'Noto Sans SC',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+}
