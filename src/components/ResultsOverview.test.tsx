@@ -263,4 +263,55 @@ describe('ResultsOverview', () => {
       screen.queryByRole('button', { name: '赤沙裂隙 改派为 墨潮平衡' })
     ).not.toBeInTheDocument();
   });
+
+  it('shows legal override buttons for wildcard encounters', () => {
+    renderResultsOverview({
+      season: {
+        ...matrixSeason,
+        rounds: [
+          {
+            id: 'R1',
+            name: '第一轮',
+            encounterIds: ['wildcard-encounter'],
+          },
+        ],
+        encounters: [
+          {
+            id: 'wildcard-encounter',
+            name: '自由节点',
+            bossName: '自由首领',
+            roundId: 'R1',
+            threatLevel: 'high',
+            recommendedTeamTemplateIds: [],
+            notes: 'any legal template is allowed',
+          },
+        ],
+      },
+      recommendationRounds: [
+        {
+          round: {
+            id: 'R1',
+            name: '第一轮',
+            encounterIds: ['wildcard-encounter'],
+          },
+          recommendations: [
+            {
+              encounterId: 'wildcard-encounter',
+              characterId: 'unassigned',
+              templateId: 'unassigned',
+              score: 0,
+              reason: 'fallback',
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(
+      screen.getByRole('button', { name: '自由节点 改派为 赤花绽阵' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '自由节点 改派为 墨潮平衡' })
+    ).toBeInTheDocument();
+  });
 });

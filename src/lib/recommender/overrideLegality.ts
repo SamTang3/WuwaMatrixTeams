@@ -153,8 +153,12 @@ export function getLegalOverrideTemplateIdsForEncounter(
 
   const currentAssignments = resolveRoundTemplateAssignments(input);
   const currentTemplateId = currentAssignments.get(input.encounterId)?.templateId;
+  const candidateTemplateIds =
+    encounter.recommendedTeamTemplateIds.length > 0
+      ? encounter.recommendedTeamTemplateIds
+      : input.teamTemplates.map((template) => template.id);
 
-  return encounter.recommendedTeamTemplateIds.filter((templateId) => {
+  return candidateTemplateIds.filter((templateId) => {
     if (templateId === currentTemplateId) {
       return false;
     }

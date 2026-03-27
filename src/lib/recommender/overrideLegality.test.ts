@@ -205,4 +205,45 @@ describe('overrideLegality', () => {
     expect(assignments.get('r1-encounter-3')?.templateId).toBeUndefined();
     expect(assignments.get('r1-encounter-3')?.source).toBe('none');
   });
+
+  it('returns any legal template for wildcard encounters', () => {
+    const round = {
+      id: 'R1',
+      name: 'wildcard round',
+      encounterIds: ['wildcard-encounter'],
+    } as const;
+
+    const legalTemplateIds = getLegalOverrideTemplateIdsForEncounter({
+      round,
+      encounters: [
+        {
+          id: 'wildcard-encounter',
+          name: 'wildcard encounter',
+          bossName: 'wildcard boss',
+          roundId: 'R1',
+          threatLevel: 'high',
+          recommendedTeamTemplateIds: [],
+          notes: 'accepts any legal team',
+        },
+      ],
+      recommendations: [
+        {
+          encounterId: 'wildcard-encounter',
+          characterId: 'unassigned',
+          templateId: 'unassigned',
+          score: 0,
+          reason: 'fallback',
+        },
+      ],
+      encounterId: 'wildcard-encounter',
+      characters,
+      teamTemplates,
+      roster: starterRosterState,
+      preferences: starterPreferences,
+      strategyGoal: 'balanced',
+      manualOverrides: {},
+    });
+
+    expect(legalTemplateIds).toEqual(['red-bloom', 'ink-balance']);
+  });
 });
