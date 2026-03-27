@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
-import { characters } from './data';
+import { characters, matrixSeason, teamTemplates } from './data';
 import { loadAppState, saveAppState } from './lib/storage';
+import { createSeasonRecommendations } from './lib/recommender/appAdapter';
 import {
   toggleOwnedCharacter,
   updateCharacterConfig,
@@ -9,6 +10,7 @@ import {
 } from './state/appState';
 import Header from './components/Header';
 import CharacterGrid from './components/CharacterGrid';
+import ResultsOverview from './components/ResultsOverview';
 import StrategyPanel, { getStrategyGoalLabel } from './components/StrategyPanel';
 import type { StrategyGoal } from './types/domain';
 
@@ -360,10 +362,182 @@ const dossierStyles = `
       grid-template-columns: 1fr;
     }
   }
+
+  .results-overview {
+    display: grid;
+    gap: 20px;
+  }
+
+  .results-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .summary-card,
+  .boss-card,
+  .round-panel {
+    border: 1px solid rgba(146, 74, 51, 0.14);
+    background: linear-gradient(180deg, rgba(255, 249, 241, 0.94), rgba(243, 231, 216, 0.9));
+  }
+
+  .summary-card {
+    display: grid;
+    gap: 8px;
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .summary-label,
+  .boss-card-label,
+  .boss-card-kicker {
+    margin: 0;
+    color: var(--ink-500);
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .summary-card strong,
+  .boss-card strong,
+  .round-panel h3,
+  .boss-card h4 {
+    font-size: 1.18rem;
+  }
+
+  .round-panel h3,
+  .boss-card h4 {
+    margin: 0;
+  }
+
+  .results-rounds,
+  .round-card-list {
+    display: grid;
+    gap: 16px;
+  }
+
+  .round-panel {
+    padding: 20px;
+    border-radius: 24px;
+  }
+
+  .round-panel-heading {
+    margin-bottom: 16px;
+  }
+
+  .boss-card {
+    display: grid;
+    gap: 16px;
+    padding: 18px;
+    border-radius: 20px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
+  }
+
+  .boss-card.is-overridden {
+    border-color: rgba(146, 74, 51, 0.3);
+    box-shadow: inset 0 0 0 1px rgba(189, 103, 69, 0.2);
+  }
+
+  .boss-card-header,
+  .boss-card-grid,
+  .override-block {
+    display: grid;
+    gap: 12px;
+  }
+
+  .boss-card-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .boss-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .boss-card-block {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.52);
+    border: 1px solid rgba(146, 74, 51, 0.12);
+  }
+
+  .boss-card-copy,
+  .summary-card span,
+  .override-empty,
+  .reason-list {
+    color: var(--ink-700);
+    line-height: 1.6;
+  }
+
+  .team-strip,
+  .override-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .team-strip span,
+  .threat-chip,
+  .override-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(146, 74, 51, 0.14);
+  }
+
+  .team-strip span,
+  .threat-chip {
+    background: rgba(146, 74, 51, 0.08);
+  }
+
+  .threat-high {
+    color: #7f2418;
+    background: rgba(193, 74, 52, 0.12);
+  }
+
+  .threat-medium {
+    color: #855125;
+    background: rgba(205, 142, 68, 0.12);
+  }
+
+  .threat-low {
+    color: #385f52;
+    background: rgba(72, 136, 112, 0.12);
+  }
+
+  .reason-list {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .override-block {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .override-copy {
+    display: grid;
+    gap: 4px;
+  }
+
+  .override-button {
+    cursor: pointer;
+    color: white;
+    background: linear-gradient(135deg, var(--copper-500), var(--copper-700));
+    border: none;
+    font-weight: 700;
+  }
 `;
 
 export default function App() {
   const [appState, setAppState] = useState<AppState>(() => loadAppState());
+  const [manualOverrides, setManualOverrides] = useState<
+    Record<string, string | undefined>
+  >({});
 
   useEffect(() => {
     saveAppState(undefined, appState);
@@ -385,6 +559,16 @@ export default function App() {
       ])
     ),
     [appState.overrides]
+  );
+  const recommendationRounds = useMemo(
+    () =>
+      createSeasonRecommendations({
+        season: matrixSeason,
+        characters,
+        teamTemplates,
+        state: appState,
+      }),
+    [appState]
   );
 
   function handleToggleOwned(characterId: string) {
@@ -429,6 +613,13 @@ export default function App() {
         allowMetaSplit,
       })
     );
+  }
+
+  function handleOverride(encounterId: string, templateId: string) {
+    setManualOverrides((current) => ({
+      ...current,
+      [encounterId]: templateId,
+    }));
   }
 
   return (
@@ -476,6 +667,17 @@ export default function App() {
             onAllowMetaSplitChange={handleAllowMetaSplitChange}
           />
         </div>
+
+        <ResultsOverview
+          season={matrixSeason}
+          recommendationRounds={recommendationRounds}
+          characters={characters}
+          teamTemplates={teamTemplates}
+          selectedGoalLabel={selectedGoalLabel}
+          allowMetaSplit={appState.preferences.allowMetaSplit}
+          manualOverrides={manualOverrides}
+          onOverride={handleOverride}
+        />
       </main>
     </>
   );

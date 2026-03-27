@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import App from './App';
 
 describe('App', () => {
-  it('focuses the page on roster and strategy input without the extra season summary panel', () => {
+  it('renders roster, strategy input, and the recommendation overview together', () => {
     render(<App />);
 
     expect(
@@ -16,7 +16,7 @@ describe('App', () => {
       screen.getByRole('heading', { name: '战术指令' })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { name: '矩阵深塔' })
-    ).not.toBeInTheDocument();
+      screen.getByRole('heading', { name: '作战总览' })
+    ).toBeInTheDocument();
   });
 });
