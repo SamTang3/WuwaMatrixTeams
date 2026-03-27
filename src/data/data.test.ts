@@ -11,6 +11,11 @@ describe('starter matrix data', () => {
     expect(characterIds.size).toBe(characters.length);
     expect(characters.length).toBeGreaterThan(0);
 
+    const teamTemplateIds = new Set(teamTemplates.map((template) => template.id));
+    const roundsById = new Map(
+      matrixSeason.rounds.map((round) => [round.id, round] as const)
+    );
+
     const templateCharacterIds = teamTemplates.flatMap((template) =>
       template.characterIds
     );
@@ -29,8 +34,11 @@ describe('starter matrix data', () => {
       expect(encounterIds.has(encounterId)).toBe(true);
     }
 
-    const teamTemplateIds = new Set(teamTemplates.map((template) => template.id));
     for (const encounter of matrixSeason.encounters) {
+      const round = roundsById.get(encounter.roundId);
+      expect(round).toBeDefined();
+      expect(round?.encounterIds).toContain(encounter.id);
+
       for (const templateId of encounter.recommendedTeamTemplateIds) {
         expect(teamTemplateIds.has(templateId)).toBe(true);
       }
@@ -40,8 +48,24 @@ describe('starter matrix data', () => {
       expect(characterIds.has(ownedCharacterId)).toBe(true);
     }
 
+    for (const builtCharacterId of starterRosterState.builtCharacterIds) {
+      expect(characterIds.has(builtCharacterId)).toBe(true);
+    }
+
+    for (const favoriteCharacterId of starterRosterState.favoriteCharacterIds) {
+      expect(characterIds.has(favoriteCharacterId)).toBe(true);
+    }
+
     for (const preferredCharacterId of starterPreferences.preferredCharacterIds) {
       expect(characterIds.has(preferredCharacterId)).toBe(true);
+    }
+
+    for (const preferredTeamTemplateId of starterPreferences.preferredTeamTemplateIds) {
+      expect(teamTemplateIds.has(preferredTeamTemplateId)).toBe(true);
+    }
+
+    for (const avoidedBossId of starterPreferences.avoidedBossIds) {
+      expect(encounterIds.has(avoidedBossId)).toBe(true);
     }
   });
 });
